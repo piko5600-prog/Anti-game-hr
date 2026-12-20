@@ -319,6 +319,7 @@ function diffModal(){showModal(`<h3 class="gold" style="font-weight:900;font-siz
 function helpModal(){showModal(`<h3 class="gold" style="font-weight:900">玩法說明</h3><div class="small" style="line-height:1.9">
  <p>🎯 <b>目標</b>：在期限內把 1,000 萬債務還清。每月結算利息與薪資，現金不足付息時利息會併入本金。</p>
  <p>🗺️ <b>進行方式</b>：在城市裡招募傭兵、編隊、接任務、買賣裝備與貨物；安排好後按「結束本週」推進時間。移動、護送、送信都需要週數。</p>
+ <p>📜 <b>執行任務</b>：討伐／防禦／鎮壓接案後，在公會最上方「⚔️ 待出擊任務」點紅色「出擊」開打；送信／護送接案後小隊自動出發，按「結束本週」推進，抵達自動完成。</p>
  <p>⚔️ <b>戰鬥</b>：半即時自動射擊，你可以暫停下令：點敵人集火、前進／後退、用醫療包與煙霧彈、或撤退。</p>
  <p>💹 <b>貿易</b>：各城物價不同，低買高賣用小隊押運賺差價，小心土匪打劫。</p>
  <p>🧾 <b>討債隊</b>：每月最後一週，債主派討債隊上門。打贏可減免本月利息；繳款可平安過關；避戰或敗北會被強制扣款。</p>
@@ -332,7 +333,7 @@ function openLoadModal(){showModal(`<h3 class="gold" style="font-weight:900">�
  <button class="btn w-full mt-2" onclick="closeModal()">關閉</button>`)}
 function openMissionsModal(){const act=Object.values(S.missions).filter(m=>m.state==='taken');
  showModal(`<h3 class="gold" style="font-weight:900">📜 進行中任務</h3>
- ${act.length?act.map(m=>{const t=S.teams[m.teamIdx];return `<div class="win2 my-1"><b>${MTYPES[m.type].icon} ${MTYPES[m.type].name}</b> <span class="chip">${TIERS[m.tier].name}級</span> 報酬 <b class="gold">${fmt(m.reward)}</b><br><span class="muted">${CITIES[m.from].name} → ${CITIES[m.to].name}・負責：${t?esc(t.name):'—'}・期限：第 ${Math.floor(m.deadlineW/4)+1} 月 第 ${m.deadlineW%4+1} 週${W()>m.deadlineW?' <span class="red">已逾期！</span>':''}</span></div>`}).join(''):'<p class="muted my-2">目前沒有進行中的任務。</p>'}
+ ${act.length?act.map(m=>{const t=S.teams[m.teamIdx];const next=['letter','escort'].includes(m.type)?(t&&t.travel?`行軍中（剩 ${t.travel.weeksLeft} 週），按「結束本週」推進，抵達自動完成。`:'按「結束本週」推進時間。'):`回到 ${CITIES[m.from].name} 公會最上方「⚔️ 待出擊任務」，點紅色「出擊」。`;return `<div class="win2 my-1"><b>${MTYPES[m.type].icon} ${MTYPES[m.type].name}</b> <span class="chip">${TIERS[m.tier].name}級</span> 報酬 <b class="gold">${fmt(m.reward)}</b><br><span class="muted">${CITIES[m.from].name} → ${CITIES[m.to].name}・負責：${t?esc(t.name):'—'}・期限：第 ${Math.floor(m.deadlineW/4)+1} 月 第 ${m.deadlineW%4+1} 週${W()>m.deadlineW?' <span class="red">已逾期！</span>':''}</span><br><span class="small gold">▶ 下一步：${next}</span></div>`}).join(''):'<p class="muted my-2">目前沒有進行中的任務。</p>'}
  <h3 class="gold mt-3" style="font-weight:900">🗒️ 團務紀錄</h3><div class="logbox" style="height:150px">${S.log.map(l=>`<div>${esc(l)}</div>`).join('')}</div>
  <button class="btn btn-gold w-full mt-2" onclick="closeModal()">關閉</button>`)}
 
@@ -397,13 +398,15 @@ function missionDesc(m){return {letter:m.to!==m.from?`把密件安全送到 ${CI
  hunt:`清剿 ${CITIES[m.from].name} 周邊的${ENEMY_KINDS[m.kind].name}，直接出擊作戰。`,
  defense:`${CITIES[m.from].name} 據點將遭到 ${m.waves} 波攻勢，守住它。`,
  assault:`攻入 ${CITIES[m.from].name} 的${ENEMY_KINDS[m.kind].name}據點，殲滅守軍。`}[m.type]}
+let LAST_ACCEPT=null;
 function guildHTML(){const city=SEL.facCity;let h=facHead('📜 任務公會');
+ if(LAST_ACCEPT&&LAST_ACCEPT.city===city)h+=`<div class="win2 my-2" style="border-color:#c9a227"><b class="gold">✅ ${esc(LAST_ACCEPT.text)}</b></div>`;
+ const taken=Object.values(S.missions).filter(m=>m.state==='taken'&&m.from===city&&['hunt','defense','assault'].includes(m.type));
+ if(taken.length){h+='<h3 class="gold mt-2" style="font-weight:900">⚔️ 待出擊任務（接案後在這裡執行）</h3><p class="small muted">點任務卡上的紅色「⚔️ 出擊」就開打；負責小隊須在本城待命，按鈕才會亮。</p>'+taken.map(m=>{const t=S.teams[m.teamIdx];const ready=t&&!t.travel&&t.city===city&&activeMembers(t).length>0;
+  return missionCard(m,`<span class="small muted">負責：${t?esc(t.name):'—'}</span> <button class="btn btn-red btn-sm" ${ready?'':'disabled'} onclick="startMissionBattle('${m.id}')">⚔️ 出擊</button>`) }).join('')}
  const board=(S.boards[city]||[]).map(id=>S.missions[id]).filter(m=>m&&m.state==='open');
  h+=`<p class="muted small">聲望 ${S.rep}（${repTier().name}級，接案報酬加成 +${Math.round(repTier().bonus*100)}%）。高於聲望等級的任務可以接，但敵勢更強。</p>`;
  h+=board.length?board.map(m=>missionCard(m,`<button class="btn btn-gold btn-sm" onclick="acceptModal('${m.id}')">接案</button>`)).join(''):'<p class="muted my-2">本週暫無新任務，下週再來。</p>';
- const taken=Object.values(S.missions).filter(m=>m.state==='taken'&&m.from===city&&['hunt','defense','assault'].includes(m.type));
- if(taken.length){h+='<h3 class="gold mt-2" style="font-weight:900">待出擊任務</h3>'+taken.map(m=>{const t=S.teams[m.teamIdx];const ready=t&&!t.travel&&t.city===city&&activeMembers(t).length>0;
-  return missionCard(m,`<span class="small muted">負責：${t?esc(t.name):'—'}</span> <button class="btn btn-red btn-sm" ${ready?'':'disabled'} onclick="startMissionBattle('${m.id}')">⚔️ 出擊</button>`) }).join('')}
  return h+'</div>';
 }
 let MODM=null;
@@ -411,7 +414,7 @@ function acceptModal(mid){const m=S.missions[mid];if(!m)return;MODM={mid,teamIdx
  const elig=S.teams.map((t,i)=>({t,i})).filter(x=>!x.t.travel&&x.t.city===m.from&&x.t.missionId===null&&activeMembers(x.t).length>0);
  if(elig.length)MODM.teamIdx=elig[0].i;
  showModal(`<h3 class="gold" style="font-weight:900">${MTYPES[m.type].icon} ${MTYPES[m.type].name}（${TIERS[m.tier].name}級）</h3>
- <p class="small" style="line-height:1.8">${missionDesc(m)}<br>報酬：<b class="gold" id="neg-reward">${fmt(m.reward)}</b>・期限剩 ${m.deadlineW-W()} 週・出發地：${CITIES[m.from].name}</p>
+ <p class="small" style="line-height:1.8">${missionDesc(m)}<br><b class="gold">▶ 執行方式：</b>${['letter','escort'].includes(m.type)?'接案後小隊自動出發，按「結束本週」推進時間，抵達目的地自動完成。':'接案後回到公會最上方「⚔️ 待出擊任務」，點紅色「出擊」開打。'}<br>報酬：<b class="gold" id="neg-reward">${fmt(m.reward)}</b>・期限剩 ${m.deadlineW-W()} 週・出發地：${CITIES[m.from].name}</p>
  <div class="my-2">${elig.length?elig.map(x=>`<button class="btn btn-sm my-1 w-full text-left${x.i===MODM.teamIdx?' btn-gold':''}" id="acc-team-${x.i}" onclick="MODM.teamIdx=${x.i};document.querySelectorAll('[id^=acc-team]').forEach(b=>b.classList.remove('btn-gold'));this.classList.add('btn-gold')">${esc(x.t.name)}（戰力 ${Math.round(teamPower(x.t))}・隊長 ${esc(CHARS[leaderOf(x.t)].name)} 魅力 ${leaderCha(x.t)}）</button>`).join(''):'<p class="red">沒有可接案的小隊（需小隊在本城待命、無其他任務、至少 1 名可出戰成員）。</p>'}</div>
  ${m.negotiated?'<p class="small muted">已議價過。</p>':`<button class="btn btn-sm" onclick="doNegotiate()">🗣️ 議價（依隊長魅力，成功 +10~25%，失敗 -10%）</button>`}
  <p id="acc-hint" class="red small" style="min-height:1.2em"></p><div class="flex gap-2 mt-3"><button class="btn btn-gold flex-1" ${elig.length?'':'disabled'} onclick="doAccept()">確認接案</button><button class="btn flex-1" onclick="closeModal()">取消</button></div>`);
@@ -423,8 +426,8 @@ function doNegotiate(){const m=S.missions[MODM.mid];if(!m||m.negotiated)return;i
  m.negotiated=true;const el=$('#neg-reward');if(el)el.textContent=fmt(m.reward);render()}
 function doAccept(){const m=S.missions[MODM.mid];if(!m)return;if(MODM.teamIdx<0){const hh=document.getElementById('acc-hint');if(hh)hh.textContent='請先點選負責的小隊';return;}const t=S.teams[MODM.teamIdx];
  m.state='taken';m.teamIdx=MODM.teamIdx;t.missionId=m.id;closeModal();
- if(m.type==='letter'||m.type==='escort'){departTeam(MODM.teamIdx,m.to,'mission',m.id);log(`${t.name} 接下${MTYPES[m.type].name}，出發前往 ${CITIES[m.to].name}。`)}
- else log(`${t.name} 接下${MTYPES[m.type].name}，在本城待命出擊。`);
+ if(m.type==='letter'||m.type==='escort'){departTeam(MODM.teamIdx,m.to,'mission',m.id);log(`${t.name} 接下${MTYPES[m.type].name}，出發前往 ${CITIES[m.to].name}。`);LAST_ACCEPT={city:m.from,text:`已接下${MTYPES[m.type].name}，${t.name}自動出發前往 ${CITIES[m.to].name}。下一步：按「結束本週」推進時間，抵達後自動完成。`}}
+ else{log(`${t.name} 接下${MTYPES[m.type].name}，在本城待命出擊。`);LAST_ACCEPT={city:m.from,text:`已接下${MTYPES[m.type].name}。下一步：點下方「⚔️ 待出擊任務」裡的紅色「出擊」開打。`}}
  autosave();render()}
 /* ================= 商店 ================= */
 function shopHTML(){let h=facHead('🛒 裝備商店')+`<p class="muted small">買入的裝備進共用倉庫，到「隊伍編成」為成員換裝。賣出價格為原價 6 折。現金 <b class="gold">${fmt(S.cash)}</b></p>`;
@@ -550,7 +553,7 @@ function departTeam(i,to,kind,missionId){const t=S.teams[i];if(t.travel||t.city=
  return true}
 /* ================= 週推進 ================= */
 function modalOpen(){return !!$('#modal-root').innerHTML}
-function advanceWeek(){if(!S||S.over||B||modalOpen())return;
+function advanceWeek(){if(!S||S.over||B||modalOpen())return;LAST_ACCEPT=null;
  S.week++;let wrapped=false;
  if(S.week>4){S.week=1;S.month++;wrapped=true}
  WEEKQ=[];
@@ -772,7 +775,7 @@ function endBattle(res){if(!B||B.over)return;B.over=true;B.result=res;if(BTimer)
 }
 function finishBattle(){if(!B)return;const cb=B.ctx.onDone;const res=B.result;B=null;VIEW='map';setZone('map');
  if(cb)cb(res);if(VIEW!=='battle')render()}
-function startMissionBattle(mid){const m=S.missions[mid];if(!m||m.state!=='taken')return;const t=S.teams[m.teamIdx];
+function startMissionBattle(mid){const m=S.missions[mid];if(!m||m.state!=='taken')return;LAST_ACCEPT=null;const t=S.teams[m.teamIdx];
  if(!t||t.travel||t.city!==m.from||!activeMembers(t).length)return;
  startBattle({kind:'mission',enemyKind:m.kind,power:m.power,teamIdx:m.teamIdx,waves:m.waves,
   title:`${MTYPES[m.type].name}・${CITIES[m.from].name}`,
