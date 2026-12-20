@@ -409,18 +409,19 @@ function guildHTML(){const city=SEL.facCity;let h=facHead('📜 任務公會');
 let MODM=null;
 function acceptModal(mid){const m=S.missions[mid];if(!m)return;MODM={mid,teamIdx:-1};
  const elig=S.teams.map((t,i)=>({t,i})).filter(x=>!x.t.travel&&x.t.city===m.from&&x.t.missionId===null&&activeMembers(x.t).length>0);
+ if(elig.length)MODM.teamIdx=elig[0].i;
  showModal(`<h3 class="gold" style="font-weight:900">${MTYPES[m.type].icon} ${MTYPES[m.type].name}（${TIERS[m.tier].name}級）</h3>
  <p class="small" style="line-height:1.8">${missionDesc(m)}<br>報酬：<b class="gold" id="neg-reward">${fmt(m.reward)}</b>・期限剩 ${m.deadlineW-W()} 週・出發地：${CITIES[m.from].name}</p>
- <div class="my-2">${elig.length?elig.map(x=>`<button class="btn btn-sm my-1 w-full text-left" id="acc-team-${x.i}" onclick="MODM.teamIdx=${x.i};document.querySelectorAll('[id^=acc-team]').forEach(b=>b.classList.remove('btn-gold'));this.classList.add('btn-gold')">${esc(x.t.name)}（戰力 ${Math.round(teamPower(x.t))}・隊長 ${esc(CHARS[leaderOf(x.t)].name)} 魅力 ${leaderCha(x.t)}）</button>`).join(''):'<p class="red">沒有可接案的小隊（需小隊在本城待命、無其他任務、至少 1 名可出戰成員）。</p>'}</div>
+ <div class="my-2">${elig.length?elig.map(x=>`<button class="btn btn-sm my-1 w-full text-left${x.i===MODM.teamIdx?' btn-gold':''}" id="acc-team-${x.i}" onclick="MODM.teamIdx=${x.i};document.querySelectorAll('[id^=acc-team]').forEach(b=>b.classList.remove('btn-gold'));this.classList.add('btn-gold')">${esc(x.t.name)}（戰力 ${Math.round(teamPower(x.t))}・隊長 ${esc(CHARS[leaderOf(x.t)].name)} 魅力 ${leaderCha(x.t)}）</button>`).join(''):'<p class="red">沒有可接案的小隊（需小隊在本城待命、無其他任務、至少 1 名可出戰成員）。</p>'}</div>
  ${m.negotiated?'<p class="small muted">已議價過。</p>':`<button class="btn btn-sm" onclick="doNegotiate()">🗣️ 議價（依隊長魅力，成功 +10~25%，失敗 -10%）</button>`}
- <div class="flex gap-2 mt-3"><button class="btn btn-gold flex-1" ${elig.length?'':'disabled'} onclick="doAccept()">確認接案</button><button class="btn flex-1" onclick="closeModal()">取消</button></div>`);
+ <p id="acc-hint" class="red small" style="min-height:1.2em"></p><div class="flex gap-2 mt-3"><button class="btn btn-gold flex-1" ${elig.length?'':'disabled'} onclick="doAccept()">確認接案</button><button class="btn flex-1" onclick="closeModal()">取消</button></div>`);
 }
 function doNegotiate(){const m=S.missions[MODM.mid];if(!m||m.negotiated)return;if(MODM.teamIdx<0){alertModal('請先選擇負責小隊。');return}
  const t=S.teams[MODM.teamIdx];const cha=leaderCha(t);const chance=clamp(35+cha*0.55,20,92);
  if(Math.random()*100<chance){const mul=rnd(1.10,1.25);m.reward=Math.round(m.reward*mul/100)*100;sfx('coin');log(`${t.name} 議價成功，${MTYPES[m.type].name}報酬提高至 ${fmt(m.reward)}。`)}
  else{m.reward=Math.round(m.reward*0.9/100)*100;log(`${t.name} 議價失敗，委託人把報酬壓到 ${fmt(m.reward)}。`)}
  m.negotiated=true;const el=$('#neg-reward');if(el)el.textContent=fmt(m.reward);render()}
-function doAccept(){const m=S.missions[MODM.mid];if(!m||MODM.teamIdx<0)return;const t=S.teams[MODM.teamIdx];
+function doAccept(){const m=S.missions[MODM.mid];if(!m)return;if(MODM.teamIdx<0){const hh=document.getElementById('acc-hint');if(hh)hh.textContent='請先點選負責的小隊';return;}const t=S.teams[MODM.teamIdx];
  m.state='taken';m.teamIdx=MODM.teamIdx;t.missionId=m.id;closeModal();
  if(m.type==='letter'||m.type==='escort'){departTeam(MODM.teamIdx,m.to,'mission',m.id);log(`${t.name} 接下${MTYPES[m.type].name}，出發前往 ${CITIES[m.to].name}。`)}
  else log(`${t.name} 接下${MTYPES[m.type].name}，在本城待命出擊。`);
