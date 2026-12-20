@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#101623"/>
+  <rect x="26" y="26" width="460" height="460" fill="none" stroke="#5a76a8" stroke-width="10"/>
+  <rect x="48" y="48" width="416" height="416" fill="none" stroke="#5a76a8" stroke-width="4"/>
+  <!-- 金幣 -->
+  <circle cx="256" cy="216" r="104" fill="#f2c94c" stroke="#8a6a1f" stroke-width="10"/>
+  <circle cx="256" cy="216" r="76" fill="none" stroke="#8a6a1f" stroke-width="6"/>
+  <text x="256" y="252" font-size="104" font-weight="900" text-anchor="middle" fill="#8a6a1f" font-family="serif">$</text>
+  <!-- 交叉雙槍 -->
+  <g stroke="#dfe8ff" stroke-width="17" stroke-linecap="round">
+    <line x1="130" y1="392" x2="238" y2="318"/>
+    <line x1="382" y1="392" x2="274" y2="318"/>
+  </g>
+  <g fill="#dfe8ff">
+    <rect x="112" y="386" width="52" height="20" rx="8" transform="rotate(-38 138 396)"/>
+    <rect x="348" y="386" width="52" height="20" rx="8" transform="rotate(38 374 396)"/>
+  </g>
+  <text x="256" y="466" font-size="40" font-weight="900" text-anchor="middle" fill="#7cc4ff" font-family="sans-serif">HIGH REWARD</text>
+</svg>
