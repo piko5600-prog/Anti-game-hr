@@ -52,7 +52,7 @@ select,input[type=number]{background:#0d1526;color:#eaf1ff;border:2px inset #3c5
 .unit.enemy .figs{transform:scaleX(-1)}
 .figs .fig{position:absolute;display:block}
 .figs .fig svg{display:block;width:100%;height:auto}
-.figs .lead{width:34px;left:50%;margin-left:-17px;bottom:14px;z-index:3}
+.figs .lead{width:34px;left:47%;margin-left:-17px;bottom:19px;z-index:3}
 .figs .plead{display:block;position:relative;width:34px}
 .figs .pface{display:block;width:25px;height:25px;margin:0 auto;border-radius:50%;overflow:hidden;border:2px solid #f2c94c;background:#22335a;position:relative;z-index:2}
 .figs .pface img{width:100%;height:100%;object-fit:cover;display:block;transform:scale(1.6);transform-origin:50% 30%}
@@ -60,7 +60,7 @@ select,input[type=number]{background:#0d1526;color:#eaf1ff;border:2px inset #3c5
 .unit.enemy .figs .pface img{transform:scale(1.6) scaleX(-1)}
 .figs .pbody{display:block;width:30px;margin:-6px auto 0;position:relative;z-index:1}
 .figs .mini{width:22px;bottom:0;z-index:2}
-.figs .m0{left:1px}.figs .m1{left:50%;margin-left:-11px}.figs .m2{right:1px}
+.figs .m0{left:-3px;bottom:9px}.figs .m1{left:50%;margin-left:-11px;bottom:0}.figs .m2{right:-3px;bottom:13px}
 .figs .mini.mdown{opacity:.22;filter:grayscale(1)}
 .flash{position:absolute;width:15px;height:15px;margin:-7px 0 0 -7px;border-radius:50%;background:radial-gradient(circle,#fff8d0 0 22%,#ffd94d 48%,rgba(255,150,40,0) 72%);opacity:0;pointer-events:none;z-index:5}
 .unit.firing .flash{animation:flashpop .16s ease-out}
@@ -76,6 +76,22 @@ select,input[type=number]{background:#0d1526;color:#eaf1ff;border:2px inset #3c5
 .dmgnum{position:absolute;font-weight:900;font-size:.85rem;color:#fff;text-shadow:0 1px 3px #000;pointer-events:none;z-index:9;white-space:nowrap}
 .dmgnum.crit{color:#ffd94d;font-size:1.12rem}
 .dmgnum.miss{color:#aebdd6;font-size:.68rem;font-weight:700}
+#bfield{background:radial-gradient(ellipse 130% 95% at 50% -10%,rgba(255,246,190,.12),rgba(255,246,190,0) 55%),repeating-linear-gradient(93deg,rgba(0,0,0,.055) 0 3px,rgba(255,255,255,.03) 3px 6px,transparent 6px 11px),repeating-linear-gradient(4deg,rgba(0,0,0,.045) 0 2px,transparent 2px 9px),linear-gradient(180deg,#688a40,#527636 58%,#42602a);box-shadow:inset 0 0 42px rgba(10,26,6,.5)}
+.bterrain{position:absolute;left:5%;right:5%;top:15%;bottom:7%;border-radius:50%;z-index:1;background:radial-gradient(ellipse at 42% 36%,rgba(198,160,98,.9),rgba(160,120,64,0) 56%),radial-gradient(ellipse at 67% 70%,rgba(110,82,40,.5),rgba(110,82,40,0) 62%),repeating-linear-gradient(88deg,rgba(70,50,22,.10) 0 3px,rgba(255,235,190,.05) 3px 7px,transparent 7px 13px),radial-gradient(ellipse at 50% 50%,#a37f47 0%,#93703c 62%,#7d5c30 100%);box-shadow:inset 0 0 34px rgba(66,46,16,.5),0 0 16px rgba(60,42,14,.35)}
+.hppanel{position:absolute;top:5px;z-index:6;max-width:48%;background:rgba(8,12,24,.74);border:1px solid rgba(255,255,255,.3);border-radius:4px;padding:2px 5px 3px;pointer-events:none;color:#e6efff;box-shadow:0 1px 5px rgba(0,0,0,.4)}
+.hppanel.ally{left:5px}.hppanel.enemy{right:5px}
+.hppanel .hptitle{font-size:.54rem;font-weight:900;letter-spacing:.06em;opacity:.9}
+.hppanel.enemy .hptitle{text-align:right}
+.hpgrid{display:grid;grid-template-columns:repeat(2,auto);column-gap:7px}
+.hprow{display:flex;align-items:baseline;gap:4px;font-size:.56rem;line-height:1.38;white-space:nowrap}
+.hprow .hpn{max-width:56px;overflow:hidden;text-overflow:ellipsis}
+.hprow .hpv{font-weight:800;font-variant-numeric:tabular-nums;color:#bfe3a8}
+.hppanel.enemy .hpv{color:#ffc4b8}
+.hprow.low .hpv{color:#ff5147}
+.hprow.dead{opacity:.45}.hprow.dead .hpn{text-decoration:line-through}
+.binfo{display:flex;justify-content:flex-end;gap:14px;flex-wrap:wrap;font-size:.72rem;margin-top:5px;color:#d7e4ff}
+.binfo b{font-variant-numeric:tabular-nums}
+.hitstar{position:absolute;font-size:1.3rem;font-weight:900;color:#fff;text-shadow:0 0 7px #fff,0 0 4px #ffe9a8;pointer-events:none;z-index:9;line-height:1}
 .modal-bg{position:fixed;inset:0;background:rgba(2,6,16,.78);z-index:90;display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;padding:14px 8px}
 .modal-card{width:100%;max-width:560px;margin:auto}
 .logbox{background:#0a0f1c;border:2px inset #3c517a;border-radius:4px;padding:8px;height:110px;overflow-y:auto;font-size:.8rem;line-height:1.5}
@@ -875,16 +891,20 @@ function squadHTML(u){const cls=weaponOf(u).cls;const kind=B.ctx.enemyKind;let l
  else{const st=KIND_STYLE[kind]||KIND_STYLE.bandit;
   lead=portraitLead(u,st,cls,chibiSVG(st,cls,true,u.captain?'#c22430':hairOf(u.name)));mini=chibiSVG(st,cls,false,st.u)}
  const sols=Array.isArray(u.soldiers)?u.soldiers:[null,null,null];
- const minis=sols.map((s,i)=>`<span class="fig mini m${i}${s&&!s.alive?' mdown':''}">${mini}</span>`).join('');
- return `<div class="troops"><div class="figs"><span class="fig lead">${lead}</span>${minis}<span class="flash" style="left:64px;top:25px"></span><span class="flash" style="left:25px;top:45px"></span><span class="flash" style="left:57px;top:45px"></span><span class="flash" style="left:85px;top:45px"></span></div></div>`}
+ const jx=n=>((n*37)%7)-3, jy=n=>((n*53)%5)-2;
+ const minis=sols.map((s,i)=>`<span class="fig mini m${i}${s&&!s.alive?' mdown':''}" style="transform:translate(${jx(u.id*10+i)}px,${jy(u.id*7+i)}px)">${mini}</span>`).join('');
+ return `<div class="troops"><div class="figs"><span class="fig lead" style="transform:translate(${jx(u.id*3)}px,${jy(u.id*5)}px)">${lead}</span>${minis}<span class="flash" style="left:64px;top:25px"></span><span class="flash" style="left:25px;top:45px"></span><span class="flash" style="left:57px;top:45px"></span><span class="flash" style="left:85px;top:45px"></span></div></div>`}
 function unitEl(id){const f=$('#bfield');return f?f.querySelector(`[data-uid="${id}"]`):null}
-function unitLeft(u){return `clamp(46px,${u.x}%,calc(100% - 46px))`}
+function unitLeft(u){return `clamp(48px,${u.x}%,calc(100% - 48px))`}
 function fxHit(t,dmg,crit){const et=unitEl(t.id);if(!et)return;
  et.classList.remove('hit');void et.offsetWidth;et.classList.add('hit');setTimeout(()=>et.classList.remove('hit'),280);
  const f=$('#bfield');if(!f||!f.clientWidth)return;const fr=f.getBoundingClientRect(),rt=et.getBoundingClientRect();if(!fr.width)return;
  const d=document.createElement('div');d.className='dmgnum'+(crit?' crit':'');d.textContent='-'+dmg;
  d.style.left=(rt.left-fr.left+rt.width/2-10)+'px';d.style.top=(rt.top-fr.top-6)+'px';f.appendChild(d);
- if(d.animate){const an=d.animate([{transform:'translateY(0)',opacity:1},{transform:'translateY(-30px)',opacity:0}],{duration:680,easing:'ease-out'});an.onfinish=()=>d.remove()}else setTimeout(()=>d.remove(),700)}
+ if(d.animate){const an=d.animate([{transform:'translateY(0)',opacity:1},{transform:'translateY(-30px)',opacity:0}],{duration:680,easing:'ease-out'});an.onfinish=()=>d.remove()}else setTimeout(()=>d.remove(),700);
+ const st=document.createElement('div');st.className='hitstar';st.textContent='✦';
+ st.style.left=(rt.left-fr.left+rt.width/2-10)+'px';st.style.top=(rt.top-fr.top+rt.height*0.36)+'px';f.appendChild(st);
+ if(st.animate){const an2=st.animate([{transform:'scale(.35) rotate(0deg)',opacity:1},{transform:'scale(1.8) rotate(55deg)',opacity:0}],{duration:300,easing:'ease-out'});an2.onfinish=()=>st.remove()}else setTimeout(()=>st.remove(),320)}
 function fxShoot(a,t,w,dmg,crit){const ea=unitEl(a.id);
  if(ea){ea.classList.remove('firing');void ea.offsetWidth;ea.classList.add('firing');setTimeout(()=>ea.classList.remove('firing'),210)}
  if(dmg>0)fxHit(t,dmg,crit);
@@ -901,6 +921,8 @@ function fxShoot(a,t,w,dmg,crit){const ea=unitEl(a.id);
 /* ---- 戰鬥畫面 ---- */
 function battleHTML(){if(!B)return headerHTML()+'<div class="win mt-2">戰鬥已結束。</div>';
  const ctx=B.ctx;const scene={bandit:'🏜️',rebel:'🏚️',regular:'🏙️',guardian:'🏛️',beast:'🌾',collector:'🏦'}[ctx.enemyKind]||'⚔️';
+ const hpRow=u=>`<div class="hprow${u.alive?(u.hp/u.maxhp<=0.35?' low':''):' dead'}" data-hprow="${u.id}"><span class="hpn">${esc(u.name)}</span><span class="hpv">${Math.max(0,Math.round(u.hp))}/${u.maxhp}</span></div>`;
+ const hpPanel=side=>{const us=B.units.filter(u=>u.side===side);return us.length?`<div class="hppanel ${side}"><div class="hptitle">${side==='ally'?'🟦 我方部隊':'🟥 敵方部隊'}</div><div class="hpgrid">${us.map(hpRow).join('')}</div></div>`:''};
  const units=B.units.map(u=>{const top=(u.lane===1?58:26)+(u.topOff||0);  return `<div class="unit ${u.side} ${u.alive?'':'down'} ${B.focus===u.id?'focused':''}" data-uid="${u.id}" style="left:${unitLeft(u)};top:${top}%;z-index:${u.lane===1?5:4}" ${u.side==='enemy'&&u.alive?`onclick="B.focus=${u.id};renderBattleField()"`:''}>
   <div class="unm">${esc(u.name)}</div><div class="uhp"><i style="width:${clamp(u.hp/u.maxhp*100,0,100)}%"></i></div>${squadHTML(u)}</div>`}).join('');
  return headerHTML()+`<div class="win mt-2"><div class="flex items-center gap-2 flex-wrap">
@@ -910,10 +932,12 @@ function battleHTML(){if(!B)return headerHTML()+'<div class="win mt-2">戰鬥已
  <span class="flex-1"></span>
  ${!B.over?`<button class="btn btn-sm" onclick="B.paused=!B.paused;render()">${B.paused?'▶ 繼續':'⏸ 暫停'}</button>
  <button class="btn btn-sm" onclick="B.speed=B.speed===1?2:1;render()">速度 ×${B.speed}</button>`:''}</div>
- <div id="bfield" style="position:relative;height:290px;background:linear-gradient(180deg,#2a3a5c,#1a2742 60%,#141d33);border:2px inset #3c517a;border-radius:4px;overflow:hidden;margin-top:8px">
- <div style="position:absolute;left:38%;top:52%;transform:translateX(-50%);font-size:1.5rem">🪨</div>
- <div style="position:absolute;left:62%;top:52%;transform:translateX(-50%);font-size:1.5rem">🪨</div>
+ <div id="bfield" style="position:relative;height:290px;border:2px inset #77603a;border-radius:4px;overflow:hidden;margin-top:8px">
+ <div class="bterrain"></div>${hpPanel('ally')}${hpPanel('enemy')}
+ <div style="position:absolute;left:38%;top:52%;transform:translateX(-50%);font-size:1.5rem;z-index:2">🪨</div>
+ <div style="position:absolute;left:62%;top:52%;transform:translateX(-50%);font-size:1.5rem;z-index:2">🪨</div>
  ${units}</div>
+ <div class="binfo"><span>💸 債務總額：<b class="red">${fmt(S.debt)}</b></span><span>💰 所持金：<b class="gold">${fmt(S.cash)}</b></span></div>
  ${B.over?`<div class="win2 mt-2 text-center"><b style="font-size:1.15rem">${B.result==='win'?'🎉 戰鬥勝利！':B.result==='retreat'?'🏳️ 已撤退':'💥 戰鬥敗北'}</b>
  <div class="small muted">戰後補給費 -${fmt(B.supplyCost||0)}（已從現金扣除）</div>
  <button class="btn btn-gold mt-2" onclick="finishBattle()">確認</button></div>`
@@ -934,6 +958,7 @@ function renderBattleField(){if(VIEW!=='battle'||!B)return;const f=$('#bfield');
   el.style.left=unitLeft(u);el.style.top=((u.lane===1?58:26)+(u.topOff||0))+'%';
   el.classList.toggle('down',!u.alive);el.classList.toggle('focused',B.focus===u.id);
   const bar=el.querySelector('.uhp>i');if(bar)bar.style.width=clamp(u.hp/u.maxhp*100,0,100)+'%';
+  const row=f.querySelector(`[data-hprow="${u.id}"]`);if(row){const v=row.querySelector('.hpv');const txt=`${Math.max(0,Math.round(u.hp))}/${u.maxhp}`;if(v&&v.textContent!==txt)v.textContent=txt;row.classList.toggle('low',u.alive&&u.hp/u.maxhp<=0.35);row.classList.toggle('dead',!u.alive)}
   if(u.soldiers)el.querySelectorAll('.fig.mini').forEach((mm,i)=>{if(u.soldiers[i])mm.classList.toggle('mdown',!u.soldiers[i].alive)})}
 }
 function cmdShift(d){if(!B||B.over)return;B.units.filter(u=>u.side==='ally'&&u.alive).forEach(u=>u.x=clamp(u.x+d,2,96));sfx('click');render()}
