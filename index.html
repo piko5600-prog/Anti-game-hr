@@ -10,7 +10,7 @@
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="apple-touch-icon" href="icon.svg">
 <title>高報酬戰將：懷舊重製版</title>
-<script src="https://cdn.tailwindcss.com"></script>
+<script async src="https://cdn.tailwindcss.com"></script>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:#0b101d;color:#dfe8ff;font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif}
@@ -133,8 +133,30 @@ select,input[type=number]{background:#0d1526;color:#eaf1ff;border:2px inset #3c5
 table.tb{width:100%;border-collapse:collapse;font-size:.88rem}table.tb td,table.tb th{border:1px solid #33507e;padding:5px 6px}
 .pixel{font-family:"Courier New",monospace;letter-spacing:.5px}
 </style>
+
+<style>
+#bootSplash{position:fixed;inset:0;z-index:300;background:#0b101d;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif}
+#bootSplash .bs-card{max-width:420px}
+#bootSplash .bs-coin{font-size:64px;line-height:1}
+#bootSplash .bs-title{color:#f2c94c;font-size:34px;font-weight:900;letter-spacing:.12em;margin:14px 0 4px}
+#bootSplash .bs-sub{color:#9db4dd;font-size:16px;letter-spacing:.5em;margin:0 0 22px}
+#bootSplash .bs-load{color:#dfe8ff;font-size:16px;margin:0}
+#bootSplash .bs-dots span{animation:bsBlink 1.2s infinite}
+#bootSplash .bs-dots span:nth-child(2){animation-delay:.2s}
+#bootSplash .bs-dots span:nth-child(3){animation-delay:.4s}
+@keyframes bsBlink{0%,80%,100%{opacity:.15}40%{opacity:1}}
+#bootSplash .bs-note{color:#7d90b5;font-size:12.5px;line-height:1.7;margin-top:14px}
+</style>
 </head>
 <body>
+<div id="bootSplash"><div class="bs-card">
+<div class="bs-coin">💰</div>
+<h1 class="bs-title">高報酬戰將</h1>
+<p class="bs-sub">懷舊重製版</p>
+<p class="bs-load">遊戲載入中<span class="bs-dots"><span>.</span><span>.</span><span>.</span></span></p>
+<p class="bs-note">首次開啟需下載完整遊戲資料，網路較慢時請稍候，<br>下載完成後遊戲畫面會自動出現。</p>
+</div></div>
+
 <div id="app" class="max-w-6xl mx-auto px-2 pb-2"></div>
 <div id="modal-root"></div>
 <script>
@@ -1615,6 +1637,7 @@ window.HR={get S(){return S},get B(){return B},newGame,advanceWeek,drainWeek,sta
  setView(v){VIEW=v;render()},render};
 render();
 </script>
+<script>var __bs=document.getElementById('bootSplash');if(__bs)__bs.remove();</script>
 <script>
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
