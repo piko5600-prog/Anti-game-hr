@@ -1088,7 +1088,7 @@ function startBattle(ctx){const t=S.teams[ctx.teamIdx];const members=activeMembe
  const rowCnt={front:0,back:0};const rowOf=cid=>t.rows[cid]==='back'?'back':'front';const rowJMap={};members.forEach(cid=>{rowJMap[cid]=rowCnt[rowOf(cid)]++});const rowJ=cid=>rowJMap[cid];
  members.forEach((cid,idx)=>{const m=S.roster[cid],c=CHARS[cid];ensureSoldiers(m);
   B.units.push({id:B.seq++,side:'ally',cid,name:c.name,hp:Math.max(1,m.hp),maxhp:c.hp+(m.lv-1)*6,
-   x:(rowOf(cid)==='back'?4:11)+(rowJ(cid)%3)*10,topOff:rowJ(cid)>=3?(rowOf(cid)==='back'?-4:5):0,lane:rowOf(cid)==='back'?0:1,cd:rnd(0.2,0.9),
+   x:(rowOf(cid)==='back'?13:16)+(rowJ(cid)%3)*10,topOff:rowJ(cid)>=3?(rowOf(cid)==='back'?-4:5):0,lane:rowOf(cid)==='back'?0:1,cd:rnd(0.2,0.9),
    weapon:m.weapon,armor:m.armor,item:m.item,prof:m.prof,shots:0,kills:0,alive:true,ikki:leaderOf(t)===cid&&!!m.ikki,retreated:false,soldiers:(m.soldiers||[]).map(s=>({wid:s.wid,cls:s.cls,name:s.name,lv:s.lv,alive:true}))})});
  spawnWave();
  VIEW='battle';S.stats.battles++;setZone('battle');blog(`⚔️ ${ctx.title||'戰鬥開始'}！點敵人可集火，善用掩體（🪨）與補給。`);
@@ -1103,7 +1103,7 @@ function spawnWave(){const ctx=B.ctx;B.wave++;const kind=ENEMY_KINDS[ctx.enemyKi
  if(totalWaves>1)blog(`第 ${B.wave} 波敵人來襲！`);
  if(ctx.siege)blog(['','⚔️ 第一階段：野外接敵','🏯 第二階段：突破城門','👑 第三階段：本陣決戰'][B.wave]||`第 ${B.wave} 階段`);
 }
-function mkEnemy(ctx,kind,scale,captain,idx){const pw=ctx.power;const elane=captain?1:(idx||0)%2;const ej=B.spawnLane[elane]++;const ex=93-(ej%3)*10,etop=ej>=3?(elane===1?-5:4):0;
+function mkEnemy(ctx,kind,scale,captain,idx){const pw=ctx.power;const elane=captain?1:(idx||0)%2;const ej=B.spawnLane[elane]++;const ex=84-(ej%3)*11,etop=ej>=3?(elane===1?-5:4):0;
  if(captain)return {id:B.seq++,side:'enemy',cid:'collector',name:'討債隊長・蕾貝卡',hp:Math.round(120+S.month*8),maxhp:Math.round(120+S.month*8),
   x:ex,topOff:etop,lane:1,cd:0.6,weapon:'r2',shoot:72+S.month,def:52,agi:58,profB:22,shots:0,kills:0,alive:true,captain:true,soldiers:[0,1,2].map(()=>({wid:'r2',cls:'rifle',name:'討債打手',lv:clamp(1+Math.floor((ctx.power||30)/70),1,5),alive:true}))};
  const nm=pick(kind.names);const wid=kind.weapons[Math.min(kind.weapons.length-1,Math.floor(Math.random()*kind.weapons.length))];
@@ -1307,6 +1307,10 @@ function squadHTML(u){const cls=weaponOf(u).cls;const kind=B.ctx.enemyKind;let l
   return `<span class="fig mini m${i}${sol&&!sol.alive?' mdown':''}" style="transform:translate(${jx(u.id*10+i)}px,${jy(u.id*7+i)}px)"><span class="minifig">${inner}</span></span>`}).join('');
  return `<div class="troops"><div class="figs"><span class="fig lead" style="transform:translate(${jx(u.id*3)}px,${jy(u.id*5)}px);margin-bottom:${u.id%2?5:0}px">${lead}</span>${minis}<span class="flash" style="left:78px;top:34px"></span><span class="flash" style="left:22px;top:54px"></span><span class="flash" style="left:66px;top:64px"></span><span class="flash" style="left:100px;top:48px"></span></div></div>`}
 function unitEl(id){const f=$('#bfield');return f?f.querySelector(`[data-uid="${id}"]`):null}
+function focusAt(ev,fallback){if(!B)return;let best=fallback,bd=Infinity;
+ B.units.forEach(u=>{if(u.side!=='enemy'||!u.alive)return;const el=unitEl(u.id);if(!el)return;const r=el.getBoundingClientRect();
+  const d=(r.left+r.width/2-ev.clientX)**2+(r.top+r.height/2-ev.clientY)**2;if(d<bd){bd=d;best=u.id}});
+ B.focus=best;renderBattleField()}
 function unitLeft(u){return `clamp(54px,${u.x}%,calc(100% - 54px))`}
 function fxHit(t,dmg,crit){const et=unitEl(t.id);if(!et)return;
  et.classList.remove('hit');void et.offsetWidth;et.classList.add('hit');setTimeout(()=>et.classList.remove('hit'),280);
@@ -1340,7 +1344,7 @@ function battleHTML(){if(!B)return headerHTML()+'<div class="win mt-2">戰鬥已
   const lk=u.side+u.lane;laneIdx[lk]=(laneIdx[lk]||0)+1;const crowded=laneCnt[lk]>3;
   const dy=crowded?Math.round([-6,8,22,22,-20,8][(laneIdx[lk]-1)%6]-(u.topOff||0)*3.36):[-6,9,23][(laneIdx[lk]-1)%3];
   const dispName=crowded?u.name.split('・')[0].split('＆')[0]:u.name;
-  return `<div class="unit ${u.side} ${u.alive?'':'down'} ${B.focus===u.id?'focused':''}" data-uid="${u.id}" style="left:${unitLeft(u)};top:${top}%;z-index:${u.lane===1?5:4}${u.topOff?`;transform:translateX(${u.side==='ally'?20:-20}px)`:''}" ${u.side==='enemy'&&u.alive?`onclick="B.focus=${u.id};renderBattleField()"`:''}>
+  return `<div class="unit ${u.side} ${u.alive?'':'down'} ${B.focus===u.id?'focused':''}" data-uid="${u.id}" style="left:${unitLeft(u)};top:${top}%;z-index:${u.lane===1?5:4}${u.topOff?`;transform:translateX(${u.side==='ally'?20:-20}px)`:''}" ${u.side==='enemy'&&u.alive?`onclick="focusAt(event,${u.id})"`:''}>
   <div class="uhead${crowded?' crowded':''}" style="transform:translateY(${dy}px)"><div class="unm">${esc(dispName)}</div><div class="uhp"><i style="width:${clamp(u.hp/u.maxhp*100,0,100)}%"></i></div></div>${squadHTML(u)}</div>`}).join('');
  return headerHTML()+`<div class="win mt-2"><div class="flex items-center gap-2 flex-wrap">
  <b style="font-size:1.05rem">${scene} ${esc(ctx.title||'戰鬥')}</b>
