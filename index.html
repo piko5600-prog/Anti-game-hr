@@ -33,12 +33,24 @@ button{font-family:inherit;cursor:pointer}
 .stickyTop{position:sticky;top:0;z-index:40;background:#0b101d;padding:6px 0 4px}
 .cmdbar{position:sticky;bottom:0;z-index:40;background:#0d1424;border-top:3px double #5a76a8;padding:8px;display:flex;gap:8px;flex-wrap:wrap}
 select,input[type=number]{background:#0d1526;color:#eaf1ff;border:2px inset #3c517a;border-radius:4px;padding:7px;min-height:40px;font-size:.95rem}
-.mapwrap{position:relative;width:100%;aspect-ratio:10/7;background:radial-gradient(ellipse at 30% 20%,#233a5e,#101a2e 70%);border:3px double #5a76a8;border-radius:6px;overflow:hidden}
-.citynode{position:absolute;transform:translate(-50%,-50%);width:74px;text-align:center;background:none;border:0;color:#fff;z-index:3;padding:0}
-.citynode .dot{width:20px;height:20px;margin:0 auto;border-radius:50%;background:#f5d76e;border:3px solid #7a5c14;box-shadow:0 0 8px rgba(0,0,0,.7);position:relative}
-.citynode .nm{font-size:.78rem;font-weight:700;text-shadow:0 1px 3px #000,0 0 6px #000;margin-top:1px}
-.citynode .flag{position:absolute;top:-13px;right:8px;font-size:.95rem;filter:drop-shadow(0 1px 2px #000)}
-.citynode.sel .dot{background:#7cc4ff;border-color:#cfe8ff}
+.mapwrap{position:relative;width:100%;aspect-ratio:10/7;background:radial-gradient(ellipse at 30% 20%,#e9dcb2,#d9c48d 75%);border:3px double #8a6d3b;border-radius:6px;overflow:hidden}
+.citynode{position:absolute;transform:translate(-50%,-50%);width:86px;text-align:center;background:none;border:0;color:#fff;z-index:3;padding:0;cursor:pointer}
+.citynode .townsvg{width:52px;height:auto;display:block;margin:0 auto;filter:drop-shadow(0 2px 2px rgba(0,0,0,.45))}
+.citynode .nm{font-size:.78rem;font-weight:700;text-shadow:0 1px 3px #000;margin-top:0;background:rgba(15,20,34,.75);border:1px solid rgba(255,255,255,.25);border-radius:8px;padding:0 7px;display:inline-block;line-height:1.45;white-space:nowrap}
+.citynode .teamline{color:#a8d8ff;text-shadow:0 1px 2px #000,0 0 5px #000;font-size:.68rem;font-weight:700}
+.citynode.sel .townsvg{filter:drop-shadow(0 0 7px #ffd94d) drop-shadow(0 2px 2px rgba(0,0,0,.45))}
+.citynode.sel .nm{background:rgba(96,74,8,.88);border-color:#ffd94d}
+.mapmini{position:absolute;top:6px;left:6px;width:88px;background:rgba(236,223,182,.95);border:2px solid #8a6d3b;border-radius:4px;padding:3px;z-index:2;pointer-events:none;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+.mapmini-lb{font-size:.55rem;letter-spacing:.13em;text-align:center;color:#6d5626;font-weight:900;line-height:1.25}
+.mapicons{position:absolute;top:6px;right:6px;display:flex;gap:4px;z-index:2;pointer-events:none}
+.mapicon{width:26px;height:26px;background:rgba(236,223,182,.93);border:2px solid #8a6d3b;border-radius:4px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 5px rgba(0,0,0,.35)}
+.mapcompass{position:absolute;left:5px;bottom:5px;width:52px;height:52px;z-index:2;pointer-events:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}
+.mapinfo{position:absolute;right:6px;bottom:6px;z-index:2;pointer-events:none;background:rgba(15,21,17,.85);border:2px solid #5d6b52;border-radius:4px;padding:5px 7px;color:#f2ead0;font-size:.72rem;line-height:1.55;min-width:140px;box-shadow:0 2px 8px rgba(0,0,0,.5)}
+.mi-row{display:flex;align-items:center;gap:6px;justify-content:space-between}
+.mi-lb{display:inline-block;min-width:52px;text-align:center;color:#fff;font-weight:700;border-radius:2px;padding:0 4px;font-size:.68rem}
+.mapinfo b{font-variant-numeric:tabular-nums}
+.mapinfo-bar{display:none}
+@media (max-width:480px){.mapwrap{aspect-ratio:10/7.4}.mapmini{width:72px}.mapcompass{width:44px;height:44px}.mapinfo{display:none}.mapinfo-bar{display:flex;gap:12px;justify-content:flex-end;flex-wrap:wrap;background:rgba(15,21,17,.9);border:2px solid #5d6b52;border-radius:4px;padding:4px 8px;color:#f2ead0;font-size:.7rem;margin-top:4px}.mapinfo-bar .mi-lb{min-width:46px;font-size:.62rem}.citynode{width:78px}.citynode .townsvg{width:44px}.citynode .nm{font-size:.72rem}}
 .unit{position:absolute;width:104px;margin-left:-52px;text-align:center;transition:none;z-index:4}
 .unit .face{width:46px;height:46px;border-radius:6px;border:2px solid #7cc4ff;object-fit:cover;background:#22335a}
 .unit.enemy .face{border-color:#ff8a75}
@@ -417,13 +429,77 @@ function openMissionsModal(){const act=Object.values(S.missions).filter(m=>m.sta
 
 /* ================= 地圖 ================= */
 function teamsAt(city){return S.teams.map((t,i)=>({t,i})).filter(x=>!x.t.travel&&x.t.city===city)}
+/* ================= 地圖（v14 插畫風大陸） ================= */
+function mulberry(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const MAP_LAND='M12,2.5 C30,0.5 55,0.8 78,2.2 C90,3 97,6 97.5,12 C98,22 96,32 93,40 C90.5,47 92,55 86,61 C78,66.5 62,68.5 46,67.8 C36,67.3 28,66 21.5,63.5 C16,61.5 12.5,59.8 11,53 C9.8,47 10.8,41.5 12.2,37 C13.2,32.5 11,24 10,16 C9.4,10.5 10.4,4.8 12,2.5 Z';
+const MAP_SEA='M0,0 L18,0 C15,7 12.5,13 13,21 C13.5,29 16,34.5 16.5,41 C17,48 14,55 13.5,60 C13.2,64 20,67.5 30,69 L34,70 L0,70 Z';
+function mapArtSVG(){
+ const R=mulberry(20261220);
+ const forests=[[61,20,5],[70,28,4.5],[64,30,4],[45,26,4],[55,36,3.6],[38,33,4],[22,22,3.6],[33,47,4],[48,52,3.4],[76,32,3.6],[58,14,3.4],[85,45,3],[42,58,3.2],[18,28,3]].map(([cx,cy,r])=>{
+  let g='';const n=8+Math.floor(R()*4);
+  for(let i=0;i<n;i++){const x=+(cx+(R()*2-1)*r).toFixed(1),y=+(cy+(R()*2-1)*r*0.62).toFixed(1),s=+(0.85+R()*0.7).toFixed(2),c=['#2f6b33','#35793a','#2a6130'][Math.floor(R()*3)];
+   g+=`<path d="M${x},${(y-1.9*s).toFixed(1)} L${(x+1.15*s).toFixed(1)},${(y+0.6*s).toFixed(1)} L${(x-1.15*s).toFixed(1)},${(y+0.6*s).toFixed(1)} Z" fill="${c}"/><path d="M${x},${(y-0.9*s).toFixed(1)} L${(x+1.35*s).toFixed(1)},${(y+1.5*s).toFixed(1)} L${(x-1.35*s).toFixed(1)},${(y+1.5*s).toFixed(1)} Z" fill="${c}" opacity="0.85"/><rect x="${(x-0.16*s).toFixed(1)}" y="${(y+1.4*s).toFixed(1)}" width="${(0.32*s).toFixed(1)}" height="${(0.8*s).toFixed(1)}" fill="#6d4a26"/>`;}
+  return g;}).join('');
+ const mounts=[[24,9.5,6.5,5],[31.5,12,5.4,4.2],[38.5,8.5,5.8,4.6],[45,12.5,5,3.8],[52.5,10,5.6,4.4]].map(([x,y,w,h])=>
+  `<path d="M${x-w/2},${y+h/2} L${x},${y-h/2} L${x+w/2},${y+h/2} Z" fill="#8d8578" stroke="#6d6656" stroke-width="0.3"/><path d="M${x-w*0.16},${y-h*0.06} L${x},${y-h/2} L${x+w*0.16},${y-h*0.06} L${x+w*0.05},${y+h*0.08} L${x},${y-h*0.02} L${x-w*0.05},${y+h*0.08} Z" fill="#f4f6f2"/>`).join('');
+ let speck='';for(let i=0;i<46;i++){speck+=`<circle cx="${(46+R()*36).toFixed(1)}" cy="${(40+R()*22).toFixed(1)}" r="${(0.22+R()*0.3).toFixed(2)}" fill="#c8ab6d" opacity="0.65"/>`;}
+ let grass='';for(let i=0;i<26;i++){grass+=`<ellipse cx="${(14+R()*78).toFixed(1)}" cy="${(6+R()*58).toFixed(1)}" rx="${(2.4+R()*3.4).toFixed(1)}" ry="${(1+R()*1.4).toFixed(1)}" fill="#8fc96e" opacity="0.35"/>`;}
+ const waves=[[4,20],[6.5,44],[3,57],[8,64.5],[19,67.8],[2.5,33]].map(([x,y])=>`<path d="M${x},${y} q1.2,-1.1 2.4,0 q1.2,1.1 2.4,0" fill="none" stroke="#cfe8f7" stroke-width="0.45" opacity="0.55"/>`).join('');
+ const roads=ROADS.map(([a,b],i)=>{const A=CITIES[a],B=CITIES[b];const x1=A.x,y1=A.y*0.7,x2=B.x,y2=B.y*0.7;const dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy)||1;const off=((i%2)?-1:1)*Math.min(2.6,len*0.14);const cx=((x1+x2)/2-dy/len*off).toFixed(1),cy=((y1+y2)/2+dx/len*off).toFixed(1);
+  return `<path d="M${x1},${y1} Q${cx},${cy} ${x2},${y2}" fill="none" stroke="#6e4f2a" stroke-width="1.15" stroke-linecap="round" opacity="0.9"/><path d="M${x1},${y1} Q${cx},${cy} ${x2},${y2}" fill="none" stroke="#b0824a" stroke-width="0.72" stroke-linecap="round"/>`;}).join('');
+ const ruins=[[85,19],[88.5,21.5],[83,22.5]].map(([x,y],i)=>`<rect x="${x}" y="${y}" width="2.6" height="1.7" fill="#9a958a" stroke="#6d6656" stroke-width="0.25" transform="rotate(${[-8,5,-3][i]} ${x} ${y})"/>`).join('');
+ return `<svg viewBox="0 0 100 70" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%">
+ <defs>
+  <linearGradient id="seaG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2f72c0"/><stop offset="1" stop-color="#17467e"/></linearGradient>
+  <linearGradient id="landG" x1="0" y1="0" x2="0.6" y2="1"><stop offset="0" stop-color="#82bd5e"/><stop offset="1" stop-color="#57983f"/></linearGradient>
+  <linearGradient id="parchG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ecdFB4"/><stop offset="1" stop-color="#d9c48d"/></linearGradient>
+ </defs>
+ <rect x="0" y="0" width="100" height="70" fill="url(#parchG)"/>
+ <path d="${MAP_SEA}" fill="url(#seaG)"/>
+ <path d="${MAP_SEA}" fill="none" stroke="#cfe8f7" stroke-width="0.7" opacity="0.5"/>
+ ${waves}
+ <path d="${MAP_LAND}" fill="url(#landG)" stroke="#dcbd7f" stroke-width="2.1"/>
+ <path d="${MAP_LAND}" fill="none" stroke="#8a6d3b" stroke-width="0.45"/>
+ <ellipse cx="11" cy="55.3" rx="5.2" ry="3.1" fill="#82bd5e"/>
+ <ellipse cx="11" cy="55.3" rx="5.2" ry="3.1" fill="none" stroke="#dcbd7f" stroke-width="0.9"/>
+ <ellipse cx="63" cy="49" rx="21" ry="12.5" fill="#e6cf9c" opacity="0.62"/>
+ <ellipse cx="72" cy="54" rx="10" ry="6" fill="#e6cf9c" opacity="0.45"/>
+ ${speck}${grass}
+ <ellipse cx="60.5" cy="27.5" rx="4.6" ry="2.7" fill="#2f6fb8" stroke="#cfe8f7" stroke-width="0.5"/>
+ <ellipse cx="43" cy="38.5" rx="3.2" ry="2" fill="#2f6fb8" stroke="#cfe8f7" stroke-width="0.5"/>
+ <path d="M56.5,28.5 C49,30.5 45,33 40,35.5 C33,38.5 22,39.6 13.8,38.6" fill="none" stroke="#3a78c2" stroke-width="1.15" opacity="0.85"/>
+ <path d="M42,40.5 C39,46 33,53 29,58.5 C27.5,60.5 26.6,62 26,64" fill="none" stroke="#3a78c2" stroke-width="1.15" opacity="0.85"/>
+ ${mounts}${forests}${ruins}
+ ${roads}
+ </svg>`;
+}
+function townSVG(blue){
+ const fc=blue?'#4da3ff':'#ff5347';
+ return `<svg viewBox="0 0 48 40" class="townsvg" aria-hidden="true">
+ <ellipse cx="24" cy="35.5" rx="19" ry="3.6" fill="#7d5f36" opacity="0.5"/>
+ <rect x="7" y="27" width="34" height="7" rx="2" fill="#a97c46" opacity="0.45"/>
+ <rect x="9" y="21" width="9" height="8" fill="#e6d7b8"/><path d="M8,21 L13.5,15.5 L19,21 Z" fill="#a34d2a"/>
+ <rect x="29" y="22" width="10" height="7" fill="#dcc9a0"/><path d="M28,22 L34,16.8 L40,22 Z" fill="#7d5a34"/>
+ <rect x="19" y="18" width="11" height="11" fill="#efe0bd"/><path d="M17.5,18 L24.5,11.5 L31.5,18 Z" fill="#b5502f"/>
+ <rect x="23" y="24" width="3.4" height="5" fill="#6d4a26"/>
+ <line x1="24.5" y1="11.5" x2="24.5" y2="2.5" stroke="#5d4423" stroke-width="1.3"/>
+ <path d="M24.5,2.5 L32.5,4.8 L24.5,7.2 Z" fill="${fc}" stroke="rgba(0,0,0,0.3)" stroke-width="0.4"/>
+ </svg>`;
+}
+function miniMapSVG(){
+ const dots=Object.keys(CITIES).map(cid=>{const c=CITIES[cid];const here=teamsAt(cid).length>0;
+  return `<circle cx="${c.x}" cy="${(c.y*0.7).toFixed(1)}" r="1.9" fill="${here?'#4da3ff':'#5a5f52'}" stroke="#fff" stroke-width="0.55"/>`;}).join('');
+ return `<svg viewBox="0 0 100 70" style="width:100%;display:block" aria-hidden="true">
+ <rect x="0" y="0" width="100" height="70" fill="#c9bfa6"/>
+ <path d="${MAP_SEA}" fill="#93aec0"/>
+ <path d="${MAP_LAND}" fill="#aab59b" stroke="#767c66" stroke-width="1.1"/>
+ ${dots}</svg>`;
+}
 function mapHTML(){
- const blobs=Object.keys(FACTIONS).map(f=>{const cs=Object.keys(CITIES).filter(c=>CITIES[c].fac===f);if(!cs.length)return'';const cx=cs.reduce((a,c)=>a+CITIES[c].x,0)/cs.length,cy=cs.reduce((a,c)=>a+CITIES[c].y,0)/cs.length;return `<ellipse cx="${cx}" cy="${cy}" rx="17" ry="15" fill="${FACTIONS[f].color}" opacity="0.20"/>`}).join('');
- const roads=ROADS.map(([a,b])=>`<line x1="${CITIES[a].x}" y1="${CITIES[a].y}" x2="${CITIES[b].x}" y2="${CITIES[b].y}" stroke="#8fa8d0" stroke-width="0.5" stroke-dasharray="1.6 1.2" opacity="0.75"/>`).join('');
  const nodes=Object.keys(CITIES).map(cid=>{const c=CITIES[cid];const here=teamsAt(cid);const sel=SEL.city===cid;
   return `<button class="citynode ${sel?'sel':''}" style="left:${c.x}%;top:${c.y}%" onclick="SEL.city='${cid}';render()">
-  <span class="dot">${here.length?`<span class="flag" style="color:#57b6ff">⚑</span>`:''}</span><div class="nm">${esc(c.name)}</div>
-  ${here.length?`<div class="small" style="color:#7cc4ff;text-shadow:0 1px 2px #000">${here.map(x=>esc(x.t.name)).join('・')}</div>`:''}</button>`}).join('');
+  ${townSVG(here.length>0)}<div class="nm">${esc(c.name)}</div>
+  ${here.length?`<div class="teamline">${here.map(x=>esc(x.t.name)).join('・')}</div>`:''}</button>`}).join('');
  const c=SEL.city?CITIES[SEL.city]:null;
  const side=c?`<div class="win2"><b style="font-size:1.05rem">${esc(c.name)}</b> <span class="chip">${FACTIONS[c.fac].name}</span>
   <div class="small muted my-1">特產行情：${Object.keys(c.spec).map(g=>`${GOODS[g].name}${c.spec[g]<1?'（便宜）':'（高價）'}`).join('、')||'無'}</div>
@@ -435,9 +511,28 @@ function mapHTML(){
   <button class="btn btn-sm" onclick="SEL.team=${i};VIEW='teams';render()">編成</button>
   <button class="btn btn-sm" onclick="SEL.city='${t.travel?t.travel.to:t.city}';render()">定位</button></div>
   <div class="small muted">狀態：${{normal:'通常（標準速度與遇敵率）',alert:'警戒（遇敵率低、行軍 +1 週）',seek:'索敵（遇敵率高、戰利品多）'}[t.stance]}${t.missionId?`・任務中：${MTYPES[S.missions[t.missionId].type].name}`:''}${cargoUsed(t)?`・載貨 ${cargoUsed(t)}/${cargoCap(t)}`:''}</div></div>`}).join('');
+ const est=Math.round(S.debt*diff().rate*(S.reliefMonth===S.month?0.5:1));
+ const infoRows=`
+  <div class="mi-row"><span class="mi-lb" style="background:#b3312a">債金總額</span><b>${fmt(S.debt)}</b></div>
+  <div class="mi-row"><span class="mi-lb" style="background:#6b6f66">預估利息</span><b>${fmt(est)}</b></div>
+  <div class="mi-row"><span class="mi-lb" style="background:#2e7fb8">所持金</span><b>${fmt(S.cash)}</b></div>`;
+ const info=`<div class="mapinfo">${infoRows}</div>`;
+ const infoBar=`<div class="mapinfo-bar">${infoRows}</div>`;
+ const icons=`<div class="mapicons" aria-hidden="true">
+  <span class="mapicon"><svg viewBox="0 0 20 20" width="17" height="17"><rect x="5" y="4.5" width="10" height="11" fill="#e8d9ae" stroke="#8a6d3b"/><rect x="2.6" y="3.4" width="3.4" height="13.2" rx="1.6" fill="#c9a959" stroke="#8a6d3b" stroke-width="0.7"/><rect x="14" y="3.4" width="3.4" height="13.2" rx="1.6" fill="#c9a959" stroke="#8a6d3b" stroke-width="0.7"/><path d="M7.5,8 H12.5 M7.5,11 H12.5" stroke="#a3864e" stroke-width="1"/></svg></span>
+  <span class="mapicon"><svg viewBox="0 0 20 20" width="17" height="17"><path d="M10,1.8 L17,3.8 V9.8 C17,14.6 14.2,17.2 10,18.6 C5.8,17.2 3,14.6 3,9.8 V3.8 Z" fill="#4a7fb5"/><path d="M10,1.8 L17,3.8 V9.8 C17,14.6 14.2,17.2 10,18.6 Z" fill="#b54a4a" opacity="0.85"/><path d="M3.2,9.8 H16.8 M10,2 V18.4" stroke="#e8c95c" stroke-width="1.1"/><path d="M10,1.8 L17,3.8 V9.8 C17,14.6 14.2,17.2 10,18.6 C5.8,17.2 3,14.6 3,9.8 V3.8 Z" fill="none" stroke="#d9a83c" stroke-width="1.1"/></svg></span>
+  <span class="mapicon"><svg viewBox="0 0 20 20" width="17" height="17"><path d="M15.2,2.2 L17.8,1.6 L17.2,4.4 L8.6,12.6 L6.8,10.8 Z" fill="#cfd8e3" stroke="#7a8794" stroke-width="0.7"/><line x1="5.4" y1="11.4" x2="9" y2="15" stroke="#d9a83c" stroke-width="1.9"/><line x1="6.8" y1="13.2" x2="3.6" y2="16.4" stroke="#6d4a26" stroke-width="1.9" stroke-linecap="round"/><circle cx="3.2" cy="16.8" r="1.15" fill="#d9a83c"/></svg></span></div>`;
+ const compass=`<div class="mapcompass" aria-hidden="true"><svg viewBox="0 0 52 52" style="width:100%;height:100%">
+  <circle cx="26" cy="26" r="23.5" fill="rgba(26,21,10,0.4)" stroke="#d9a83c" stroke-width="2"/>
+  <circle cx="26" cy="26" r="17.5" fill="none" stroke="#d9a83c" stroke-width="0.8" opacity="0.75"/>
+  <polygon points="26,9.5 28.6,23.4 42.5,26 28.6,28.6 26,42.5 23.4,28.6 9.5,26 23.4,23.4" fill="#b98a2e" opacity="0.9"/>
+  <polygon points="26,3.5 29,23 48.5,26 29,29 26,48.5 23,29 3.5,26 23,23" fill="#e8c95c" stroke="#8a6d1f" stroke-width="0.7"/>
+  <circle cx="26" cy="26" r="3.4" fill="#7a5c14" stroke="#f0d98c" stroke-width="0.9"/>
+  <text x="26" y="13.5" text-anchor="middle" font-size="7.5" font-weight="900" fill="#5d430d">N</text></svg></div>`;
+ const mini=`<div class="mapmini"><div class="mapmini-lb">WORLD MAP</div>${miniMapSVG()}</div>`;
  return `<div class="flex flex-col lg:flex-row gap-2 mt-2">
-  <div class="flex-1"><div class="mapwrap"><svg viewBox="0 0 100 70" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%">${blobs}${roads}</svg>${nodes}</div>
-  <div class="small muted mt-1">⚑ 藍旗＝我方小隊駐紮城市。點城市查看資訊；小隊移動與接案都在城市設施與編成畫面進行。</div></div>
+  <div class="flex-1"><div class="mapwrap">${mapArtSVG()}${nodes}${mini}${icons}${compass}${info}</div>
+  <div class="small muted mt-1">🔵 藍旗＝我方小隊駐紮城市・🔴 紅旗＝其他城市。點城市查看資訊；小隊移動與接案都在城市設施與編成畫面進行。</div>${infoBar}</div>
   <div style="width:100%;max-width:340px" class="w-full lg:w-[340px]">${side}<div class="mt-2">${teamList}</div></div></div>`;
 }
 function setStance(i,v){S.teams[i].stance=v;sfx('click');render()}
