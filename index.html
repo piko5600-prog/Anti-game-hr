@@ -39,30 +39,31 @@ select,input[type=number]{background:#0d1526;color:#eaf1ff;border:2px inset #3c5
 .citynode .nm{font-size:.78rem;font-weight:700;text-shadow:0 1px 3px #000,0 0 6px #000;margin-top:1px}
 .citynode .flag{position:absolute;top:-13px;right:8px;font-size:.95rem;filter:drop-shadow(0 1px 2px #000)}
 .citynode.sel .dot{background:#7cc4ff;border-color:#cfe8ff}
-.unit{position:absolute;width:88px;margin-left:-44px;text-align:center;transition:none;z-index:4}
+.unit{position:absolute;width:104px;margin-left:-52px;text-align:center;transition:none;z-index:4}
 .unit .face{width:46px;height:46px;border-radius:6px;border:2px solid #7cc4ff;object-fit:cover;background:#22335a}
 .unit.enemy .face{border-color:#ff8a75}
-.unit .unm{font-size:.62rem;color:#fff;text-shadow:0 1px 2px #000;white-space:nowrap;width:112px;margin-left:-12px}
+.unit .unm{font-size:.64rem;color:#fff;text-shadow:0 1px 2px #000;white-space:nowrap;width:120px;margin-left:-8px}
 .unit .uhp{height:6px;background:#000a;border:1px solid #fff5;margin-top:1px}.unit .uhp>i{display:block;height:100%;background:#7ed957}
 .unit.enemy .uhp>i{background:#ff8a75}
 .unit.down{opacity:.35;filter:grayscale(1)}
 .unit.focused .face{box-shadow:0 0 0 3px #f2c94c}
-.troops{position:relative;height:56px;margin-top:2px}
+.troops{position:relative;height:74px;margin-top:2px}
 .figs{position:absolute;left:0;right:0;top:0;bottom:0}
 .unit.enemy .figs{transform:scaleX(-1)}
 .figs .fig{position:absolute;display:block}
 .figs .fig svg{display:block;width:100%;height:auto}
-.figs .lead{width:34px;left:47%;margin-left:-17px;bottom:19px;z-index:3}
-.figs .plead{display:block;position:relative;width:34px}
-.figs .pface{display:block;width:25px;height:25px;margin:0 auto;border-radius:50%;overflow:hidden;border:2px solid #f2c94c;background:#22335a;position:relative;z-index:2}
-.figs .pface img{width:100%;height:100%;object-fit:cover;display:block;transform:scale(1.6);transform-origin:50% 30%}
-.unit.enemy .figs .pface{border-color:#ff6b81}
-.unit.enemy .figs .pface img{transform:scale(1.6) scaleX(-1)}
-.figs .pbody{display:block;width:30px;margin:-6px auto 0;position:relative;z-index:1}
-.figs .mini{width:22px;bottom:0;z-index:2}
-.figs .m0{left:-3px;bottom:9px}.figs .m1{left:50%;margin-left:-11px;bottom:0}.figs .m2{right:-3px;bottom:13px}
+.figs .lead{width:50px;left:46%;margin-left:-25px;bottom:10px;z-index:3}
+.figs .bust{display:block;position:relative;width:50px;margin:0 auto}
+.figs .bustimg{display:block;width:50px;height:54px;overflow:hidden;border-radius:25px 25px 8px 8px;border:2.5px solid #f2c94c;background:#22335a;box-shadow:0 2px 6px rgba(0,0,0,.55),inset 0 0 0 1.5px rgba(0,0,0,.35);position:relative;z-index:2}
+.figs .bustimg img{width:100%;height:100%;object-fit:cover;object-position:50% 6%;display:block}
+.unit.enemy .figs .bustimg{border-color:#ff6b81}
+.unit.enemy .figs .bustimg img{transform:scaleX(-1)}
+.figs .bustbase{display:block;width:46px;height:9px;margin:-1px auto 0;border-radius:50%;background:radial-gradient(ellipse at 50% 35%,#e8c96a 0 26%,#8a6a1f 52%,rgba(20,14,2,.55) 76%,rgba(0,0,0,0) 100%);position:relative;z-index:1}
+.figs .bstar{position:absolute;top:-5px;left:-5px;z-index:3;width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe98a,#d4a017);color:#5a4300;font-size:10px;line-height:16px;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.5)}
+.figs .mini{width:28px;bottom:0;z-index:2}
+.figs .m0{left:-5px;bottom:10px}.figs .m1{left:50%;margin-left:-14px;bottom:0}.figs .m2{right:-5px;bottom:15px}
 .figs .mini.mdown{opacity:.22;filter:grayscale(1)}
-.flash{position:absolute;width:15px;height:15px;margin:-7px 0 0 -7px;border-radius:50%;background:radial-gradient(circle,#fff8d0 0 22%,#ffd94d 48%,rgba(255,150,40,0) 72%);opacity:0;pointer-events:none;z-index:5}
+.flash{position:absolute;width:19px;height:19px;margin:-9px 0 0 -9px;border-radius:50%;background:radial-gradient(circle,#fff8d0 0 22%,#ffd94d 48%,rgba(255,150,40,0) 72%);opacity:0;pointer-events:none;z-index:5}
 .unit.firing .flash{animation:flashpop .16s ease-out}
 @keyframes flashpop{0%{opacity:1;transform:scale(.45)}100%{opacity:0;transform:scale(1.6)}}
 .unit.firing .troops{animation:recoilA .18s ease-out}
@@ -764,7 +765,7 @@ function startBattle(ctx){const t=S.teams[ctx.teamIdx];const members=activeMembe
  const rowCnt={front:0,back:0};const rowOf=cid=>t.rows[cid]==='back'?'back':'front';const rowJMap={};members.forEach(cid=>{rowJMap[cid]=rowCnt[rowOf(cid)]++});const rowJ=cid=>rowJMap[cid];
  members.forEach((cid,idx)=>{const m=S.roster[cid],c=CHARS[cid];ensureSoldiers(m);
   B.units.push({id:B.seq++,side:'ally',cid,name:c.name,hp:Math.max(1,m.hp),maxhp:c.hp+(m.lv-1)*6,
-   x:(rowOf(cid)==='back'?6:14)+(rowJ(cid)%3)*7,topOff:rowJ(cid)>=3?(rowOf(cid)==='back'?-9:9):0,lane:rowOf(cid)==='back'?0:1,cd:rnd(0.2,0.9),
+   x:(rowOf(cid)==='back'?4:11)+(rowJ(cid)%3)*10,topOff:rowJ(cid)>=3?(rowOf(cid)==='back'?-11:11):0,lane:rowOf(cid)==='back'?0:1,cd:rnd(0.2,0.9),
    weapon:m.weapon,armor:m.armor,item:m.item,prof:m.prof,shots:0,kills:0,alive:true,soldiers:(m.soldiers||[]).map(s=>({wid:s.wid,cls:s.cls,name:s.name,lv:s.lv,alive:true}))})});
  spawnWave();
  VIEW='battle';S.stats.battles++;setZone('battle');blog(`⚔️ ${ctx.title||'戰鬥開始'}！點敵人可集火，善用掩體（🪨）與補給。`);
@@ -777,7 +778,7 @@ function spawnWave(){const ctx=B.ctx;B.wave++;const kind=ENEMY_KINDS[ctx.enemyKi
  for(let i=0;i<base;i++)B.units.push(mkEnemy(ctx,kind,scale,false,i));
  if(totalWaves>1)blog(`第 ${B.wave} 波敵人來襲！`);
 }
-function mkEnemy(ctx,kind,scale,captain,idx){const pw=ctx.power;const elane=captain?1:(idx||0)%2;const ej=B.spawnLane[elane]++;const ex=92-(ej%3)*7,etop=ej>=3?(elane===1?-8:8):0;
+function mkEnemy(ctx,kind,scale,captain,idx){const pw=ctx.power;const elane=captain?1:(idx||0)%2;const ej=B.spawnLane[elane]++;const ex=93-(ej%3)*10,etop=ej>=3?(elane===1?-10:10):0;
  if(captain)return {id:B.seq++,side:'enemy',cid:'collector',name:'討債隊長・蕾貝卡',hp:Math.round(120+S.month*8),maxhp:Math.round(120+S.month*8),
   x:ex,topOff:etop,lane:1,cd:0.6,weapon:'r2',shoot:72+S.month,def:52,agi:58,profB:22,shots:0,kills:0,alive:true,captain:true,soldiers:[0,1,2].map(()=>({wid:'r2',cls:'rifle',name:'討債打手',lv:clamp(1+Math.floor((ctx.power||30)/70),1,5),alive:true}))};
  const nm=pick(kind.names);const wid=kind.weapons[Math.min(kind.weapons.length-1,Math.floor(Math.random()*kind.weapons.length))];
@@ -881,7 +882,7 @@ function chibiBodySVG(st,cls){const u=st.u,t=st.t;
 const FIGFB={};
 function figErr(img,id){const s=img.closest('.fig');if(s&&FIGFB[id])s.innerHTML=FIGFB[id]}
 function portraitLead(u,st,cls,generic){const src=u.cid?PORTRAITS[u.cid]:null;if(!src)return generic;FIGFB[u.id]=generic;
- return `<span class="plead"><span class="pface"><img src="${src}" alt="" onerror="figErr(this,${u.id})"></span><span class="pbody">${chibiBodySVG(st,cls)}</span></span>`}
+ return `<span class="bust"><span class="bstar">★</span><span class="bustimg"><img src="${src}" alt="" onerror="figErr(this,${u.id})"></span><span class="bustbase"></span></span>`}
 function beastSVG(st){const f=st.u,d=st.t;
  return `<svg viewBox="0 0 48 56" xmlns="http://www.w3.org/2000/svg"><path d="M8 34 q-6 -6 -3 -13" stroke="${d}" stroke-width="3.4" fill="none" stroke-linecap="round"/><rect x="12" y="42" width="4.4" height="9" rx="1.6" fill="${d}"/><rect x="29" y="42" width="4.4" height="9" rx="1.6" fill="${d}"/><ellipse cx="22" cy="37" rx="14.6" ry="8.6" fill="${f}"/><circle cx="38" cy="31" r="7" fill="${f}"/><path d="M33 26 l-2.4 -6 6 2.6z" fill="${d}"/><path d="M41 25.4 l1 -6.4 4.4 4.4z" fill="${d}"/><circle cx="40.4" cy="30.4" r="1.5" fill="#26324a"/><path d="M43 35.4 l2.8 3.4 -4.4 .4z" fill="#fff"/></svg>`}
 function squadHTML(u){const cls=weaponOf(u).cls;const kind=B.ctx.enemyKind;let lead,mini;
@@ -893,9 +894,9 @@ function squadHTML(u){const cls=weaponOf(u).cls;const kind=B.ctx.enemyKind;let l
  const sols=Array.isArray(u.soldiers)?u.soldiers:[null,null,null];
  const jx=n=>((n*37)%7)-3, jy=n=>((n*53)%5)-2;
  const minis=sols.map((s,i)=>`<span class="fig mini m${i}${s&&!s.alive?' mdown':''}" style="transform:translate(${jx(u.id*10+i)}px,${jy(u.id*7+i)}px)">${mini}</span>`).join('');
- return `<div class="troops"><div class="figs"><span class="fig lead" style="transform:translate(${jx(u.id*3)}px,${jy(u.id*5)}px)">${lead}</span>${minis}<span class="flash" style="left:64px;top:25px"></span><span class="flash" style="left:25px;top:45px"></span><span class="flash" style="left:57px;top:45px"></span><span class="flash" style="left:85px;top:45px"></span></div></div>`}
+ return `<div class="troops"><div class="figs"><span class="fig lead" style="transform:translate(${jx(u.id*3)}px,${jy(u.id*5)}px);margin-bottom:${u.id%2?5:0}px">${lead}</span>${minis}<span class="flash" style="left:78px;top:32px"></span><span class="flash" style="left:24px;top:50px"></span><span class="flash" style="left:67px;top:60px"></span><span class="flash" style="left:100px;top:45px"></span></div></div>`}
 function unitEl(id){const f=$('#bfield');return f?f.querySelector(`[data-uid="${id}"]`):null}
-function unitLeft(u){return `clamp(48px,${u.x}%,calc(100% - 48px))`}
+function unitLeft(u){return `clamp(54px,${u.x}%,calc(100% - 54px))`}
 function fxHit(t,dmg,crit){const et=unitEl(t.id);if(!et)return;
  et.classList.remove('hit');void et.offsetWidth;et.classList.add('hit');setTimeout(()=>et.classList.remove('hit'),280);
  const f=$('#bfield');if(!f||!f.clientWidth)return;const fr=f.getBoundingClientRect(),rt=et.getBoundingClientRect();if(!fr.width)return;
