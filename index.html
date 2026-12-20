@@ -41,8 +41,8 @@ select,input[type=number]{background:#0d1526;color:#eaf1ff;border:2px inset #3c5
 .citynode .teamline{position:absolute;top:100%;left:50%;transform:translateX(-50%);white-space:nowrap;pointer-events:none;color:#a8d8ff;text-shadow:0 1px 2px #000;font-size:.68rem;font-weight:700;line-height:1.35;background:rgba(10,18,34,.55);border-radius:6px;padding:0 5px;margin-top:1px}
 .citynode.tl-up .teamline{top:auto;bottom:100%;margin:0 0 1px}
 .citynode.edge-l .nm{transform:translateX(6px)}
-.citynode.edge-l .teamline{transform:translateX(-38%)}
-.citynode.edge-r .teamline{transform:translateX(-62%)}
+.citynode.edge-l .teamline{transform:translateX(-34%)}
+.citynode.edge-r .teamline{transform:translateX(-66%)}
 .citynode.sel .townsvg{filter:drop-shadow(0 0 7px #ffd94d) drop-shadow(0 2px 2px rgba(0,0,0,.45))}
 .citynode.occ{z-index:5}
 .citynode.occ .townsvg{width:58px;filter:drop-shadow(0 0 5px rgba(77,163,255,.95)) drop-shadow(0 2px 2px rgba(0,0,0,.45))}
@@ -605,10 +605,11 @@ function miniMapSVG(){
 }
 function mapHTML(){
  const nodes=Object.keys(CITIES).map(cid=>{const c=CITIES[cid];const here=teamsAt(cid);const sel=SEL.city===cid;
-  const tl=here.map((x,i)=>esc(i<here.length-1?x.t.name.replace(/小隊$/,''):x.t.name)).join('・');
+  const tl=here.length>=4?'小隊 '+here.map(x=>x.i+1).join('・'):here.map((x,i)=>esc(i<here.length-1?x.t.name.replace(/小隊$/,''):x.t.name)).join('・');
+  const tags=[here.length?esc(tl):'',S.occ[cid]?'<span style="color:#ff9d94">☠️ 叛軍佔領</span>':'',(S.plague&&S.plague.city===cid)?'<span style="color:#b7e3a8">🦠 瘟疫封城</span>':''].filter(Boolean).join('<br>');
   return `<button class="citynode ${sel?'sel':''}${here.length?' occ':''}${c.y>=85?' tl-up':''}${c.x<14?' edge-l':''}${c.x>86?' edge-r':''}" style="left:${c.x}%;top:${c.y}%" onclick="SEL.city='${cid}';render()">
   ${townSVG(here.length>0,!!S.occ[cid])}<div class="nm">${esc(c.name)}</div>
-  ${here.length?`<div class="teamline">${tl}</div>`:''}${S.occ[cid]?'<div class="teamline" style="color:#ff9d94">☠️ 叛軍佔領</div>':''}${(S.plague&&S.plague.city===cid)?'<div class="teamline" style="color:#b7e3a8">🦠 瘟疫封城</div>':''}</button>`}).join('');
+  ${tags?`<div class="teamline">${tags}</div>`:''}</button>`}).join('');
  const c=SEL.city?CITIES[SEL.city]:null;
    const side=c?`<div class="win2"><b style="font-size:1.05rem">${esc(c.name)}</b> <span class="chip">${FACTIONS[c.fac].name}</span> ${facChip(SEL.city)}
    <div class="small muted my-1">🛡️ 城防 ${Math.round(S.cityDef[SEL.city]||0)}（低於 45 且無小隊駐紮時，叛軍可能趁虛佔領）</div>
