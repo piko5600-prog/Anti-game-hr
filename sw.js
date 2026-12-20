@@ -1,5 +1,5 @@
 // 高報酬戰將：懷舊重製版 — 離線快取
-const CACHE_NAME = 'high-reward-v17';
+const CACHE_NAME = 'high-reward-v18';
 const CORE_ASSETS = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -25,8 +25,10 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(request)
         .then((response) => {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', copy));
+          if (response && response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', copy)).catch(() => {});
+          }
           return response;
         })
         .catch(() => caches.match('./index.html'))
@@ -35,9 +37,11 @@ self.addEventListener('fetch', (event) => {
   }
   event.respondWith(
     caches.match(request).then((hit) => hit || fetch(request).then((response) => {
-      const copy = response.clone();
-      caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+      if (response && (response.ok || response.type === 'opaque')) {
+        const copy = response.clone();
+        caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)).catch(() => {});
+      }
       return response;
-    }).catch(() => caches.match('./index.html')))
+    }).catch(() => new Response('', { status: 504, statusText: 'Offline' })))
   );
 });
