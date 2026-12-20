@@ -1,5 +1,5 @@
 // 高報酬戰將：懷舊重製版 — 離線快取
-const CACHE_NAME = 'high-reward-v19';
+const CACHE_NAME = 'high-reward-v20';
 const CORE_ASSETS = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
 const NAV_TIMEOUT_MS = 2500;
 self.addEventListener('install', (event) => {
