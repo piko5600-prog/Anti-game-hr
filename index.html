@@ -55,6 +55,7 @@ select,input[type=number]{background:#0d1526;color:#eaf1ff;border:2px inset #3c5
 .figs .lead{width:34px;left:50%;margin-left:-17px;bottom:14px;z-index:3}
 .figs .mini{width:22px;bottom:0;z-index:2}
 .figs .m0{left:1px}.figs .m1{left:50%;margin-left:-11px}.figs .m2{right:1px}
+.figs .mini.mdown{opacity:.22;filter:grayscale(1)}
 .flash{position:absolute;width:15px;height:15px;margin:-7px 0 0 -7px;border-radius:50%;background:radial-gradient(circle,#fff8d0 0 22%,#ffd94d 48%,rgba(255,150,40,0) 72%);opacity:0;pointer-events:none;z-index:5}
 .unit.firing .flash{animation:flashpop .16s ease-out}
 @keyframes flashpop{0%{opacity:1;transform:scale(.45)}100%{opacity:0;transform:scale(1.6)}}
@@ -197,7 +198,7 @@ const c=CHARS[cid];if(S.roster[cid])return false;
 if(!free){if(S.cash<c.sign)return false;S.cash-=c.sign}
 const prof={pistol:8,rifle:8,sniper:5,mg:5,blast:5,melee:5};
 for(const k in (c.prof||{}))prof[k]=(prof[k]||0)+c.prof[k];
-S.roster[cid]={cid,lv:1,exp:0,hp:c.hp,inj:0,morale:80,weapon:SIG_WEAPON[cid]||'p1',armor:'a0',item:null,prof,kills:0};
+S.roster[cid]={cid,lv:1,exp:0,hp:c.hp,inj:0,morale:80,weapon:SIG_WEAPON[cid]||'p1',armor:'a0',item:null,prof,kills:0};ensureSoldiers(S.roster[cid]);
 return true;
 }
 function log(msg){if(!S)return;S.log.unshift(`${msg}`);S.log=S.log.slice(0,60)}
@@ -209,13 +210,35 @@ function cargoUsed(t){return Object.values(t.cargo).reduce((a,b)=>a+b,0)}
 function cargoValue(t,city){let v=0;for(const g in t.cargo)v+=t.cargo[g]*(S.prices[city||t.city][g]||GOODS[g].base);return v}
 function activeMembers(t){return t.members.filter(cid=>{const m=S.roster[cid];return m&&m.inj<=0})}
 function teamPower(t){return activeMembers(t).reduce((a,cid)=>{const c=CHARS[cid],m=S.roster[cid];return a+c.shoot+c.melee*0.5+c.def+m.lv*6},0)}
+/* ================= 士兵管理（配屬在每位角色底下，上限 3 名） ================= */
+const SOLDIER_BASE={pistol:{name:'手槍兵',fee:4000,sal:1200},rifle:{name:'步槍兵',fee:6000,sal:1800},sniper:{name:'狙擊兵',fee:12000,sal:3600},mg:{name:'機槍兵',fee:9000,sal:2800},blast:{name:'散彈兵',fee:8000,sal:2400},melee:{name:'格鬥兵',fee:5000,sal:1500}};
+function soldierKind(wid){if(wid==='b2')return{cls:'blast',name:'爆破兵'};if(wid==='katana')return{cls:'melee',name:'劍士'};const w=WEAPONS[wid]||WEAPONS.p1;const b=SOLDIER_BASE[w.cls]||SOLDIER_BASE.rifle;return{cls:w.cls,name:b.name}}
+function mkSoldier(wid,lv){const k=soldierKind(wid);return{wid,cls:k.cls,name:k.name,lv:lv||1,exp:0}}
+function soldierFee(s){if(s.wid==='b2')return 12000;const b=SOLDIER_BASE[s.cls]||SOLDIER_BASE.rifle;return b.fee}
+function soldierSalary(s){const base=s.wid==='b2'?3600:(SOLDIER_BASE[s.cls]||SOLDIER_BASE.rifle).sal;return Math.round(base*(1+(s.lv-1)*0.35))}
+function soldierSell(s){const fee=soldierFee(s);return Math.round(fee*(0.35+s.lv*0.5))}
+function ensureSoldiers(m){if(!m)return;if(!Array.isArray(m.soldiers))m.soldiers=[mkSoldier(m.weapon),mkSoldier(m.weapon),mkSoldier(m.weapon)];
+ m.soldiers=m.soldiers.slice(0,3);m.soldiers.forEach(s=>{if(!s.wid)s.wid='p1';if(!s.cls)s.cls=(WEAPONS[s.wid]||WEAPONS.p1).cls;if(!s.name)s.name=soldierKind(s.wid).name;if(!s.lv||s.lv<1)s.lv=1;if(s.exp==null)s.exp=0})}
+function normalizeRoster(){if(S&&S.roster)Object.keys(S.roster).forEach(cid=>ensureSoldiers(S.roster[cid]))}
+function hireSoldier(cid){const m=S.roster[cid];if(!m)return;ensureSoldiers(m);if(m.soldiers.length>=3)return;const s=mkSoldier(m.weapon);const fee=soldierFee(s);
+ if(S.cash<fee){alertModal('現金不足，無法雇用士兵。');return}
+ S.cash-=fee;m.soldiers.push(s);log(`🪖 ${CHARS[cid].name} 雇用了一名${s.name}（雇用費 ${fmt(fee)}）。`);sfx('coin');autosave();render()}
+function sellSoldier(cid,idx){const m=S.roster[cid];if(!m||!Array.isArray(m.soldiers)||!m.soldiers[idx])return;const s=m.soldiers[idx];
+ confirmModal(`賣掉 ${CHARS[cid].name} 麾下的${s.name}（Lv.${s.lv}）？可得 ${fmt(soldierSell(s))}。`,'賣出',()=>{const price=soldierSell(s);m.soldiers.splice(idx,1);S.cash+=price;log(`💰 賣出${s.name}（Lv.${s.lv}），獲得 ${fmt(price)}。`);sfx('coin');autosave();render()})}
+function dismissSoldier(cid,idx){const m=S.roster[cid];if(!m||!Array.isArray(m.soldiers)||!m.soldiers[idx])return;const s=m.soldiers[idx];
+ confirmModal(`解雇 ${CHARS[cid].name} 麾下的${s.name}（Lv.${s.lv}）？（不付遣散費）`,'解雇',()=>{m.soldiers.splice(idx,1);log(`已解雇 ${CHARS[cid].name} 麾下的${s.name}。`);autosave();render()})}
+function soldierHTML(cid){const m=S.roster[cid];if(!m)return'';ensureSoldiers(m);
+ const rows=m.soldiers.map((s,i)=>`<span class="chip" style="margin:2px 2px 2px 0">${s.name} Lv.${s.lv}・月薪 ${fmt(soldierSalary(s))} <button class="btn btn-sm" onclick="sellSoldier('${cid}',${i})">賣 ${fmt(soldierSell(s))}</button> <button class="btn btn-sm btn-red" onclick="dismissSoldier('${cid}',${i})">解雇</button></span>`).join('');
+ let hire='';if(m.soldiers.length<3){const ns=mkSoldier(m.weapon);const fee=soldierFee(ns);
+  hire=`<button class="btn btn-sm btn-gold" ${S.cash>=fee?'':'disabled'} onclick="hireSoldier('${cid}')">＋雇用${ns.name}（${fmt(fee)}）</button>`}
+ return `<div class="mt-1"><span class="small muted">🪖 配屬士兵 ${m.soldiers.length}/3（存活士兵提升火力，戰鬥中可能陣亡；練高 Lv 可賣出賺錢）</span><div class="flex flex-wrap items-center">${rows}${hire}</div></div>`}
 /* ================= 存檔 ================= */
 const SAVE_PREFIX='highreward_';
 function saveGame(key){try{localStorage.setItem(SAVE_PREFIX+key,JSON.stringify(S));return true}catch(e){return false}}
 function loadData(key){try{const d=localStorage.getItem(SAVE_PREFIX+key);return d?JSON.parse(d):null}catch(e){return null}}
 function autosave(){if(S&&!S.over)saveGame('auto')}
 function hasSave(key){try{return!!localStorage.getItem(SAVE_PREFIX+key)}catch(e){return false}}
-function loadGame(key){const d=loadData(key);if(!d)return false;if(BTimer)clearInterval(BTimer);BTimer=null;B=null;S=d;VIEW='map';SEL.city=S.teams[0]?S.teams[0].city:'kazi';SEL.team=0;render();return true}
+function loadGame(key){const d=loadData(key);if(!d)return false;if(BTimer)clearInterval(BTimer);BTimer=null;B=null;S=d;normalizeRoster();VIEW='map';SEL.city=S.teams[0]?S.teams[0].city:'kazi';SEL.team=0;render();return true}
 function wipeSaves(){['auto','slot0','slot1','slot2'].forEach(k=>{try{localStorage.removeItem(SAVE_PREFIX+k)}catch(e){}})}
 /* ================= 物價 ================= */
 function initPrices(){S.prices={};for(const cid in CITIES){S.prices[cid]={};for(const g in GOODS){const f=(CITIES[cid].spec[g]||1)*rnd(0.92,1.08);S.prices[cid][g]=Math.max(10,Math.round(GOODS[g].base*f/5)*5)}}}
@@ -533,7 +556,7 @@ function setEquip(cid,slot,val){const m=S.roster[cid];if(!m)return;const cur=slo
  if(slot==='weapon')m.weapon=val;else if(slot==='armor')m.armor=val;else m.item=val||null;
  sfx('click');autosave();render()}
 function teamsHTML(){
- let h=`<div class="win mt-2"><h2 style="font-size:1.2rem;font-weight:900">👥 隊伍編成</h2><p class="muted small">第一版開放 3 支小隊（每隊上限 6 人）。隊長魅力影響議價，舞者與醫護兵等專長會支援全隊。未編入小隊的成員在名冊待命（仍領月薪）。</p>`;
+ let h=`<div class="win mt-2"><h2 style="font-size:1.2rem;font-weight:900">👥 隊伍編成</h2><p class="muted small">第一版開放 3 支小隊（每隊上限 6 人）。隊長魅力影響議價，舞者與醫護兵等專長會支援全隊。未編入小隊的成員在名冊待命（仍領月薪）。每位成員可配屬最多 3 名士兵，在成員卡片下方雇用／賣出／解雇。</p>`;
  S.teams.forEach((t,i)=>{
   const unassigned=Object.keys(S.roster).filter(cid=>teamOf(cid)===-1);
   h+=`<div class="win2 my-2"><div class="flex items-center gap-2 flex-wrap"><b style="font-size:1.05rem">${esc(t.name)}</b>
@@ -552,11 +575,11 @@ function teamsHTML(){
    <select onchange="setEquip('${cid}','armor',this.value)">${equipOptions(cid,'armor')}</select>
    <select onchange="setEquip('${cid}','item',this.value)">${equipOptions(cid,'item')}</select>
    <button class="btn btn-sm btn-red" onclick="removeMember(${i},'${cid}')">移出</button></div>
-   <div class="small muted">熟練度：${Object.keys(m.prof).filter(k=>m.prof[k]>=15).map(k=>`${WCLS[k]} ${Math.floor(m.prof[k])}`).join('、')||'尚無專長'}・擊破 ${m.kills}・月薪 ${fmt(CHARS[cid].salary)}</div></div>`});
+   <div class="small muted">熟練度：${Object.keys(m.prof).filter(k=>m.prof[k]>=15).map(k=>`${WCLS[k]} ${Math.floor(m.prof[k])}`).join('、')||'尚無專長'}・擊破 ${m.kills}・月薪 ${fmt(CHARS[cid].salary)}</div>${soldierHTML(cid)}</div>`});
   if(!t.travel&&t.members.length<6&&unassigned.length)h+=`<div class="flex gap-2 mt-1"><select id="add-${i}">${unassigned.map(cid=>`<option value="${cid}">${esc(CHARS[cid].name)}（${esc(CHARS[cid].title)}）</option>`).join('')}</select><button class="btn btn-sm btn-gold" onclick="addMember(${i})">加入小隊</button></div>`;
   h+='</div>'});
  const un=Object.keys(S.roster).filter(cid=>teamOf(cid)===-1);
- h+=`<h3 class="gold mt-2" style="font-weight:900">📋 待命名冊（${un.length} 人）</h3>`+(un.length?un.map(cid=>`<div class="win2 my-1">${memberLine(cid)}</div>`).join(''):'<p class="muted small">全員皆已編入小隊。</p>');
+ h+=`<h3 class="gold mt-2" style="font-weight:900">📋 待命名冊（${un.length} 人）</h3>`+(un.length?un.map(cid=>`<div class="win2 my-1">${memberLine(cid)}${soldierHTML(cid)}</div>`).join(''):'<p class="muted small">全員皆已編入小隊。</p>');
  return h+'</div>';
 }
 function setLeader(i,cid){S.teams[i].leader=cid;autosave();render()}
@@ -662,7 +685,7 @@ function showSettlement(){const endedMonth=S.month-1;const d=diff();
  const due=Math.max(0,interest-prepaid);
  const paidI=Math.min(S.cash,due);S.cash-=paidI;const shortI=due-paidI;if(shortI>0)S.debt+=shortI;
  let salLines=[],unpaid=[],salPaidTotal=0;
- for(const cid of Object.keys(S.roster)){const m=S.roster[cid];const sal=CHARS[cid].salary;
+ for(const cid of Object.keys(S.roster)){const m=S.roster[cid];ensureSoldiers(m);const sal=CHARS[cid].salary+m.soldiers.reduce((a,s)=>a+soldierSalary(s),0);
   if(S.cash>=sal){S.cash-=sal;salPaidTotal+=sal;salLines.push(`${CHARS[cid].name} ${fmt(sal)}`)}
   else{unpaid.push(cid);m.morale-=30}}
  const upkeep=S.teams.filter(t=>t.members.length).length*5000;const paidU=Math.min(S.cash,upkeep);S.cash-=paidU;
@@ -676,7 +699,7 @@ function showSettlement(){const endedMonth=S.month-1;const d=diff();
  <tr><td>債務利息（${(d.rate*100).toFixed(1)}%${relief?'・減半':''}）</td><td class="red">-${fmt(interest)}</td></tr>
  ${prepaid?`<tr><td>已預繳（討債）</td><td class="grn">+${fmt(prepaid)}</td></tr>`:''}
  ${shortI>0?`<tr><td>利息未付・併入債務</td><td class="red">+${fmt(shortI)}</td></tr>`:''}
- <tr><td>傭兵薪資（${salLines.length} 人）</td><td class="red">${salPaidTotal?'-'+fmt(salPaidTotal):'0'}</td></tr>
+ <tr><td>傭兵＋士兵薪資（${salLines.length} 人）</td><td class="red">${salPaidTotal?'-'+fmt(salPaidTotal):'0'}</td></tr>
  <tr><td>據點維持費</td><td class="red">${paidU?'-'+fmt(paidU):'0'}</td></tr>
  <tr><td>結算後現金</td><td class="gold"><b>${fmt(S.cash)}</b></td></tr>
  <tr><td>目前債務</td><td class="red"><b>${fmt(S.debt)}</b></td></tr></table>
@@ -717,10 +740,10 @@ function startBattle(ctx){const t=S.teams[ctx.teamIdx];const members=activeMembe
  B={ctx,units:[],spawnLane:{0:0,1:0},t:0,paused:false,speed:1,over:false,result:null,focus:null,smokeT:0,medT:0,log:[],shots:0,seq:1,wave:0,
   leaderBonus:leaderOf(t)==='gray'&&members.includes('gray'),hasMedic:members.includes('lia'),hasDancer:members.includes('mila')};
  const rowCnt={front:0,back:0};const rowOf=cid=>t.rows[cid]==='back'?'back':'front';const rowJMap={};members.forEach(cid=>{rowJMap[cid]=rowCnt[rowOf(cid)]++});const rowJ=cid=>rowJMap[cid];
- members.forEach((cid,idx)=>{const m=S.roster[cid],c=CHARS[cid];
+ members.forEach((cid,idx)=>{const m=S.roster[cid],c=CHARS[cid];ensureSoldiers(m);
   B.units.push({id:B.seq++,side:'ally',cid,name:c.name,hp:Math.max(1,m.hp),maxhp:c.hp+(m.lv-1)*6,
    x:(rowOf(cid)==='back'?6:14)+(rowJ(cid)%3)*7,topOff:rowJ(cid)>=3?(rowOf(cid)==='back'?-9:9):0,lane:rowOf(cid)==='back'?0:1,cd:rnd(0.2,0.9),
-   weapon:m.weapon,armor:m.armor,item:m.item,prof:m.prof,shots:0,kills:0,alive:true})});
+   weapon:m.weapon,armor:m.armor,item:m.item,prof:m.prof,shots:0,kills:0,alive:true,soldiers:(m.soldiers||[]).map(s=>({wid:s.wid,cls:s.cls,name:s.name,lv:s.lv,alive:true}))})});
  spawnWave();
  VIEW='battle';S.stats.battles++;setZone('battle');blog(`⚔️ ${ctx.title||'戰鬥開始'}！點敵人可集火，善用掩體（🪨）與補給。`);
  render();startBTimer();
@@ -734,17 +757,17 @@ function spawnWave(){const ctx=B.ctx;B.wave++;const kind=ENEMY_KINDS[ctx.enemyKi
 }
 function mkEnemy(ctx,kind,scale,captain,idx){const pw=ctx.power;const elane=captain?1:(idx||0)%2;const ej=B.spawnLane[elane]++;const ex=92-(ej%3)*7,etop=ej>=3?(elane===1?-8:8):0;
  if(captain)return {id:B.seq++,side:'enemy',cid:'collector',name:'討債隊長・蕾貝卡',hp:Math.round(120+S.month*8),maxhp:Math.round(120+S.month*8),
-  x:ex,topOff:etop,lane:1,cd:0.6,weapon:'r2',shoot:72+S.month,def:52,agi:58,profB:22,shots:0,kills:0,alive:true,captain:true};
+  x:ex,topOff:etop,lane:1,cd:0.6,weapon:'r2',shoot:72+S.month,def:52,agi:58,profB:22,shots:0,kills:0,alive:true,captain:true,soldiers:[0,1,2].map(()=>({wid:'r2',cls:'rifle',name:'討債打手',lv:clamp(1+Math.floor((ctx.power||30)/70),1,5),alive:true}))};
  const nm=pick(kind.names);const wid=kind.weapons[Math.min(kind.weapons.length-1,Math.floor(Math.random()*kind.weapons.length))];
  const hp=Math.round(kind.hp*scale*rnd(0.9,1.1));
  return {id:B.seq++,side:'enemy',cid:null,name:nm,hp,maxhp:hp,x:ex,topOff:etop,lane:elane,cd:rnd(0.3,1.1),
-  weapon:wid,shoot:kind.shoot*(1+pw/220),def:kind.def,agi:kind.agi,profB:8+pw*0.12,shots:0,kills:0,alive:true};
+  weapon:wid,shoot:kind.shoot*(1+pw/220),def:kind.def,agi:kind.agi,profB:8+pw*0.12,shots:0,kills:0,alive:true,soldiers:[0,1,2].map(()=>({wid,cls:(WEAPONS[wid]||WEAPONS.p1).cls,name:'',lv:clamp(1+Math.floor(pw/70),1,5),alive:true}))};
 }
 function weaponOf(u){return WEAPONS[u.weapon]||WEAPONS.p1}
 function statAgi(u){if(u.side==='ally'){const c=CHARS[u.cid];return c.agi+(ARMORS[u.armor]?ARMORS[u.armor].agi:0)}return u.agi}
 function defOf(u){if(u.side==='ally')return (ARMORS[u.armor]?ARMORS[u.armor].def:0)+CHARS[u.cid].def*0.28;return u.def*0.28}
 function dmgMul(u,w){let base;if(u.side==='ally'){const c=CHARS[u.cid];base=0.55+(w.cls==='melee'?c.melee:c.shoot)*0.011;if(B.leaderBonus)base*=1.06}
- else base=0.55+u.shoot*0.011;return base}
+ else base=0.55+u.shoot*0.011;return base*soldierMul(u)}
 function inCover(u){return Math.abs(u.x-38)<3.5||Math.abs(u.x-62)<3.5}
 function blog(msg){if(!B)return;B.log.unshift(msg);B.log=B.log.slice(0,40);const el=$('#blog');if(el)el.innerHTML=B.log.map(l=>`<div>${esc(l)}</div>`).join('')}
 function startBTimer(){if(BTimer)clearInterval(BTimer);let tick=0;BTimer=setInterval(()=>{if(B&&!B.paused&&!B.over){battleStep(0.12*B.speed);tick++;if(tick%3===0)renderBattleField()}},120)}
@@ -761,6 +784,12 @@ function battleStep(dt){if(!B||B.over)return;B.t+=dt;if(B.smokeT>0)B.smokeT-=dt;
  }
  checkBattleEnd();
 }
+function soldierMul(u){if(u.side!=='ally'||!u.soldiers)return 1;const sum=u.soldiers.filter(s=>s.alive).reduce((a,s)=>a+0.04+s.lv*0.012,0);return 1+Math.min(0.30,sum)}
+function fxSoldierDown(t,idx){const el=unitEl(t.id);if(!el)return;const mm=el.querySelectorAll('.fig.mini')[idx];if(mm)mm.classList.add('mdown')}
+function soldierHit(t,dmg){if(!t.soldiers)return;const aliveIdx=t.soldiers.map((s,i)=>s.alive?i:-1).filter(i=>i>=0);if(!aliveIdx.length)return;
+ const p=Math.min(0.22,0.03+dmg*0.0025);if(Math.random()>=p)return;
+ const idx=aliveIdx[Math.floor(Math.random()*aliveIdx.length)];const s=t.soldiers[idx];s.alive=false;fxSoldierDown(t,idx);
+ if(t.side==='ally')blog(`🪖 ${t.name} 麾下的${s.name}陣亡了……`)}
 function fire(a,t,w){a.shots++;B.shots++;
  let acc=w.acc+(a.side==='ally'?(a.prof[w.cls]||0)*0.15+(a.item==='scope'?8:0)+(B.hasDancer&&a.side==='ally'?4:0):a.profB*0.1);
  let evade=Math.max(0,statAgi(t))*0.22+(t.side==='ally'&&B.smokeT>0?22:0)+(inCover(t)?10:0);
@@ -768,8 +797,9 @@ function fire(a,t,w){a.shots++;B.shots++;
   const crit=Math.random()*100<w.crit+(a.item==='nv'?10:0)+(a.side==='ally'?(a.prof[w.cls]||0)*0.08:0);
   let dmg=Math.max(1,Math.round(w.dmg*dmgMul(a,w)*rnd(0.85,1.15)*(crit?1.6:1)-defOf(t)));
   t.hp-=dmg;sfx('shot');if(crit)blog(`💥 ${a.name} 暴擊 ${t.name}，-${dmg}`);else if(Math.random()<0.35)blog(`${a.name} 命中 ${t.name}，-${dmg}`);
-  if(w.splash)B.units.filter(v=>v.alive&&v.side===t.side&&v!==t&&Math.abs(v.x-t.x)<=w.splash).forEach(v=>{const sd=Math.max(1,Math.round(dmg*0.5));v.hp-=sd;fxHit(v,sd,false);if(v.hp<=0)killUnit(v,a)});
+  if(w.splash)B.units.filter(v=>v.alive&&v.side===t.side&&v!==t&&Math.abs(v.x-t.x)<=w.splash).forEach(v=>{const sd=Math.max(1,Math.round(dmg*0.5));v.hp-=sd;fxHit(v,sd,false);soldierHit(v,sd);if(v.hp<=0)killUnit(v,a)});
   if(t.hp<=0)killUnit(t,a);
+  soldierHit(t,dmg);
   fxShoot(a,t,w,dmg,crit);
  }else{fxShoot(a,t,w,0,false);if(Math.random()<0.2)blog(`${a.name} 的射擊偏了。`)}
 }
@@ -787,6 +817,12 @@ function endBattle(res){if(!B||B.over)return;B.over=true;B.result=res;if(BTimer)
  B.units.filter(u=>u.side==='ally').forEach(u=>{const m=S.roster[u.cid];if(!m)return;
   const expGain=15+u.kills*12+(res==='win'?25:6);m.exp+=expGain;m.kills+=u.kills;
   const w=weaponOf(u);m.prof[w.cls]=Math.min(100,(m.prof[w.cls]||0)+u.shots*0.35);
+  if(u.soldiers&&Array.isArray(m.soldiers)){const kept=[];
+   u.soldiers.forEach((s,i)=>{const ms=m.soldiers[i];if(!ms)return;if(!s.alive)return;
+    ms.exp+=(10+u.kills*8+(res==='win'?14:4));
+    while(ms.exp>=ms.lv*60&&ms.lv<10){ms.exp-=ms.lv*60;ms.lv++;blog(`🪖 ${u.name} 麾下的${ms.name}升為 Lv.${ms.lv}！`)}
+    kept.push(ms)});
+   m.soldiers=kept}
   while(m.exp>=m.lv*100){m.exp-=m.lv*100;m.lv++;blog(`⭐ ${CHARS[u.cid].name} 升級為 Lv.${m.lv}！`)}
   if(u.hp<=0){let wks=1+(Math.random()<0.4?1:0);if(hasMedicTeam)wks=Math.max(1,wks-1);
    if(S.diff==='hard'&&Math.random()<0.12){const ti=teamOf(u.cid);if(ti>=0){const t=S.teams[ti];t.members=t.members.filter(x=>x!==u.cid);if(t.leader===u.cid)t.leader=t.members[0]||null}delete S.roster[u.cid];blog(`🕯️ ${CHARS[u.cid].name} 重傷不治，離開了傭兵團……`);return}
@@ -826,7 +862,9 @@ function squadHTML(u){const cls=weaponOf(u).cls;const kind=B.ctx.enemyKind;let l
  else if(kind==='beast'){lead=beastSVG(KIND_STYLE.beast);mini=lead}
  else{const st=KIND_STYLE[kind]||KIND_STYLE.bandit;
   lead=chibiSVG(st,cls,true,u.captain?'#c22430':hairOf(u.name));mini=chibiSVG(st,cls,false,st.u)}
- return `<div class="troops"><div class="figs"><span class="fig lead">${lead}</span><span class="fig mini m0">${mini}</span><span class="fig mini m1">${mini}</span><span class="fig mini m2">${mini}</span><span class="flash" style="left:64px;top:25px"></span><span class="flash" style="left:25px;top:45px"></span><span class="flash" style="left:57px;top:45px"></span><span class="flash" style="left:85px;top:45px"></span></div></div>`}
+ const sols=Array.isArray(u.soldiers)?u.soldiers:[null,null,null];
+ const minis=sols.map((s,i)=>`<span class="fig mini m${i}${s&&!s.alive?' mdown':''}">${mini}</span>`).join('');
+ return `<div class="troops"><div class="figs"><span class="fig lead">${lead}</span>${minis}<span class="flash" style="left:64px;top:25px"></span><span class="flash" style="left:25px;top:45px"></span><span class="flash" style="left:57px;top:45px"></span><span class="flash" style="left:85px;top:45px"></span></div></div>`}
 function unitEl(id){const f=$('#bfield');return f?f.querySelector(`[data-uid="${id}"]`):null}
 function fxHit(t,dmg,crit){const et=unitEl(t.id);if(!et)return;
  et.classList.remove('hit');void et.offsetWidth;et.classList.add('hit');setTimeout(()=>et.classList.remove('hit'),280);
@@ -882,7 +920,8 @@ function renderBattleField(){if(VIEW!=='battle'||!B)return;const f=$('#bfield');
  for(const u of B.units){const el=f.querySelector(`[data-uid="${u.id}"]`);if(!el){render();return}
   el.style.left=u.x+'%';el.style.top=((u.lane===1?58:26)+(u.topOff||0))+'%';
   el.classList.toggle('down',!u.alive);el.classList.toggle('focused',B.focus===u.id);
-  const bar=el.querySelector('.uhp>i');if(bar)bar.style.width=clamp(u.hp/u.maxhp*100,0,100)+'%'}
+  const bar=el.querySelector('.uhp>i');if(bar)bar.style.width=clamp(u.hp/u.maxhp*100,0,100)+'%';
+  if(u.soldiers)el.querySelectorAll('.fig.mini').forEach((mm,i)=>{if(u.soldiers[i])mm.classList.toggle('mdown',!u.soldiers[i].alive)})}
 }
 function cmdShift(d){if(!B||B.over)return;B.units.filter(u=>u.side==='ally'&&u.alive).forEach(u=>u.x=clamp(u.x+d,2,96));sfx('click');render()}
 function cmdHeal(){if(!B||B.over||S.supplies.med<=0)return;const low=B.units.filter(u=>u.side==='ally'&&u.alive).sort((a,b)=>a.hp/a.maxhp-b.hp/b.maxhp)[0];
@@ -894,7 +933,7 @@ window.HR={get S(){return S},get B(){return B},newGame,advanceWeek,drainWeek,sta
  autoBattle(max){if(!B)return null;B.paused=false;let n=0;while(!B.over&&n<(max||4000)){battleStep(0.25);n++}return B.result},
  finishBattle,startMissionBattle,completeMission,failMission,showSettlement,maybeCollector,collectorFight,collectorPay,collectorAvoid,
  repay,recruitChar,departTeam,tradeBuy,tradeSell,buyItem,setEquip,doAccept,acceptModal,saveGame,loadGame,wipeSaves,
- genMission,teamPower,activeMembers,travelWeeks,PORTRAITS,CHARS,CITIES,WEAPONS,DIFFS,
+ genMission,teamPower,activeMembers,travelWeeks,PORTRAITS,CHARS,CITIES,WEAPONS,DIFFS,hireSoldier,sellSoldier,dismissSoldier,soldierFee,soldierSalary,soldierSell,ensureSoldiers,normalizeRoster,showSettlement,
  setView(v){VIEW=v;render()},render};
 render();
 </script>
