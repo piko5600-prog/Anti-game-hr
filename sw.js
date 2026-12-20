@@ -1,6 +1,11 @@
 // 高報酬戰將：懷舊重製版 — 離線快取
-const CACHE_NAME = 'high-reward-v22';
+const CACHE_NAME = 'high-reward-v23';
 const CORE_ASSETS = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
+// Progressive loading: portraits/audio live in assets.js, precached best-effort in the
+// background so install/activation never wait on the multi-MB download. The page also
+// loads assets.js itself; the fetch handler below dedupes against this promise and
+// caches the response, so offline-after-first-online-visit still gets full assets.
+let assetsPrecache = null;
 const NAV_TIMEOUT_MS = 2500;
 // v22: with no cache at all, also cap the network wait; on timeout serve a waiting page
 // (auto-retries) while the real download continues in the background into the cache.
@@ -19,6 +24,8 @@ self.addEventListener('install', (event) => {
       .then(async (cache) => {
         await cache.addAll(CORE_ASSETS);
         try { await cache.add('https://cdn.tailwindcss.com'); } catch (e) {}
+        assetsPrecache = cache.add('./assets.js').catch(() => {});
+        event.waitUntil(assetsPrecache);
       })
       .then(() => self.skipWaiting())
   );
@@ -68,6 +75,22 @@ self.addEventListener('fetch', (event) => {
       } catch (e) {
         return cached;
       }
+    })());
+    return;
+  }
+  if (new URL(request.url).pathname.endsWith('/assets.js')) {
+    // Cache-first, no background revalidation: assets only change with a cache-version
+    // bump, and re-downloading MBs every visit would saturate a slow link.
+    event.respondWith((async () => {
+      let hit = await caches.match('./assets.js');
+      if (!hit && assetsPrecache) { try { await assetsPrecache; } catch (e) {} hit = await caches.match('./assets.js'); }
+      if (hit) return hit;
+      const response = await fetch(request);
+      if (response && response.ok) {
+        const copy = response.clone();
+        event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.put('./assets.js', copy)).catch(() => {}));
+      }
+      return response;
     })());
     return;
   }
